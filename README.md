@@ -54,6 +54,8 @@ ou em outro PC.
   - **coroação do God Gamer da temporada** com pódio.
 - **Roleta livre:** sorteia qualquer coisa (guerreiros, jogos ou opções escritas à mão). Com "tirar quem saiu", monta uma ordem
   (quem escolhe primeiro, ordem de jogo...). Espaço ou Enter giram a roda.
+- **Compartilhar o ranking:** 📋 *Copiar* gera um texto com medalhas pronto para colar no grupo; 📊 *Planilha* baixa um
+  CSV (colocação, vitórias e pontos por minitorneio, ajustes e total) que abre no Excel ou LibreOffice.
 - **Hall da Fama:** todas as copas e o placar eterno de títulos.
 - **Estatísticas:**
   - confronto direto entre todos e as maiores rivalidades;

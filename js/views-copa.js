@@ -592,6 +592,39 @@
   };
 
   /* ======================= ranking ======================= */
+  /* Ranking em texto para o grupo (WhatsApp/Discord) e em CSV para planilha. */
+  App.rankingText = function (cup) {
+    var st = App.standings(cup), done = App.finishedCount(cup), medal = ['🥇', '🥈', '🥉'];
+    var head = '🔥 *' + cup.name.toUpperCase() + '* 🔥\n' + (cup.status === 'finished' ? '🏆 Ranking final' : '⚔ Ranking após ' + done + ' de ' + cup.numTournaments + ' minitorneios');
+    var games = cup.tournaments.filter(function (t) { return t.status === 'finished'; }).map(function (t) { var g = App.g(t.gameId); return g ? g.name : '?'; });
+    if (games.length) head += '\n🎮 ' + games.join(' · ');
+    return head + '\n\n' + st.map(function (r) {
+      return (medal[r.pos - 1] || (r.pos + 'º')) + ' ' + App.pname(r.id) + ' — ' + UI.fmt(r.total) + ' pts' + (r.titles ? ' ' + '👑'.repeat(Math.min(5, r.titles)) : '');
+    }).join('\n') + (cup.status === 'finished' && st[0] ? '\n\n👑 *' + App.pname(st[0].id) + '* é o GOD GAMER!' : '');
+  };
+  App.copyRanking = function (cup) {
+    var txt = App.rankingText(cup);
+    function fallback() { UI.modal(h('div', h('h2', 'Copie o texto'), h('textarea', { rows: 14, style: { width: '100%' }, readOnly: true }, txt))); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { UI.toast('Ranking copiado! É só colar no grupo.'); }, fallback);
+    else fallback();
+  };
+  App.csvRanking = function (cup) {
+    var ts = cup.tournaments.filter(function (t) { return t.status === 'finished'; });
+    function q(x) { x = String(x); return /[";\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
+    function n(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }   // vírgula decimal (Excel em português)
+    var head = ['Posição', 'Guerreiro'];
+    ts.forEach(function (t, i) { var g = App.g(t.gameId), nm = (i + 1) + '. ' + (g ? g.name : '?'); head.push(nm + ' (colocação)', nm + ' (vitórias)', nm + ' (pontos)'); });
+    head.push('Ajustes', 'Minitorneios vencidos', 'Vitórias', 'Total');
+    var lines = [head.map(q).join(';')];
+    App.standings(cup).forEach(function (r) {
+      var row = [r.pos, App.pname(r.id)];
+      ts.forEach(function (t) { var e = r.byT[t.id]; row.push(e ? e.place : '', e ? e.wins : '', e ? n(e.total) : ''); });
+      row.push(n(r.adj), r.titles, r.wins, n(r.total));
+      lines.push(row.map(q).join(';'));
+    });
+    UI.download(cup.name.replace(/[^\w\-. ]+/g, '').trim().replace(/\s+/g, '-') + '-ranking.csv', '\ufeff' + lines.join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
+  };
+
   App.route(/^#\/ranking(?:\/revelar\/([\w-]+)|\/copa\/([\w-]+))?$/, function (v, m) {
     var cup = null, t = null;
     if (m[1]) Store.state.cups.forEach(function (c) { var x = App.tour(c, m[1]); if (x) { cup = c; t = x; } });
@@ -611,6 +644,8 @@
         h('p.sub', cup.name + ' · ' + done + ' de ' + cup.numTournaments + ' minitorneios')),
       h('div.row',
         h('button', { on: { click: function () { adjustModal(cup); } } }, '± Ajuste manual'),
+        h('button.ghost', { title: 'Texto pronto para colar no grupo', on: { click: function () { App.copyRanking(cup); } } }, '📋 Copiar'),
+        h('button.ghost', { title: 'Planilha (abre no Excel / LibreOffice)', on: { click: function () { App.csvRanking(cup); } } }, '📊 Planilha'),
         cup.status === 'finished' ? h('button.gold', { on: { click: function () { App.coronation(cup); } } }, '👑 Coroação') : null,
         h('button.fire', { on: { click: function () { App.go('#/copa'); } } }, cup.status === 'finished' ? 'Ver a copa' : 'Seguir para a próxima ⚔'))));
     var maxT = Math.max(1, cur[0] ? cur[0].total : 1);
