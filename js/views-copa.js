@@ -573,6 +573,8 @@
   App.stage = function (cup, t, m) {
     var old = document.querySelector('.stage'); if (old) old.remove();
     var o = B.resolve(t.bracket)[m.id], g = App.g(t.gameId);
+    var nivel = B.matchKind(t.bracket, m);   // 'comum' | 'final' | 'gf': quanto drama o palco faz
+    var reset = m.b === 'GF' && m.r === 2;
     var ctx = { cup: cup, tour: t, match: m, after: function () { App.render(); cartaEl(); } };
     var carta = h('div.stage-carta');
     function cartaEl() {
@@ -585,10 +587,16 @@
       return h('div.fighter' + lado, UI.avatar(App.p(pid), 'xl'), h('div.fname.flame-text', App.pname(pid)),
         h('button.fire.venceu', { on: { click: function () { vitoria(pid); } } }, '🏆 Venceu'));
     }
-    var el = h('div.stage',
+    var titulo = nivel === 'gf' ? h('div.drama-titulo.flame-text.flame-anim', reset ? 'Final de Reset' : 'Grande Final')
+      : nivel === 'final' ? h('div.drama-titulo.flame-text', B.roundName(t.bracket, m)) : null;
+    var sub = nivel === 'gf' ? (reset ? 'tudo ou nada' : 'valendo a coroa' + (g ? ' de ' + g.name : '')) : nivel === 'final' ? (g ? g.name : '') : (g ? g.name + ' · ' : '') + B.roundName(t.bracket, m);
+    var el = h('div.stage.' + nivel,
+      nivel === 'gf' ? h('div.relampago') : null,
       h('button.close.ghost', { title: 'Sair do palco sem resultado (Esc)', on: { click: sair } }, '✕'),
-      h('div.round', (g ? g.name + ' · ' : '') + B.roundName(t.bracket, m)),
-      h('div.duel', fighter(o.p1, ''), h('div.vsbig.flame-text.flame-anim', 'VS'), fighter(o.p2, '.r')),
+      titulo, sub ? h('div.round', sub) : null,
+      h('div.duel', fighter(o.p1, ''),
+        h('div.vs-wrap', nivel === 'gf' ? h('div.vs-coroa', '👑') : null, h('div.vsbig.flame-text.flame-anim', 'VS')),
+        fighter(o.p2, '.r')),
       carta);
     cartaEl();
     function sair() { el.remove(); document.removeEventListener('keydown', key); }
@@ -610,8 +618,25 @@
     }
     document.body.appendChild(el);
     document.addEventListener('keydown', key);
-    Sfx.whoosh(0.6);
-    setTimeout(function () { Sfx.boom(true); Fx.burst(innerWidth / 2, innerHeight / 2, { count: 160, power: 13 }); Fx.shake(el); }, 650);
+    var cx = innerWidth / 2, cy = innerHeight / 2, vez = function (ms, fn) { setTimeout(function () { if (el.isConnected) fn(); }, ms); };
+    if (nivel === 'gf') {   // abertura em etapas: escuro, título com relâmpago, guerreiros, VS com tudo
+      Sfx.whoosh(1.4); Sfx.fire(2.4);
+      vez(150, function () { Sfx.boom(true); Fx.shake(el); });
+      vez(1300, function () { Sfx.whoosh(0.6); });
+      vez(1850, function () {
+        Sfx.boom(true); setTimeout(function () { Sfx.boom(true); }, 160);
+        Fx.burst(cx, cy, { count: 240, power: 17, hue: 38 }); Fx.burst(cx, cy, { count: 120, power: 11 });
+        Fx.shake(el); Fx.flameWall(3400); Fx.goldRain(4200);
+      });
+      vez(2500, function () { Sfx.riff(); });
+    } else if (nivel === 'final') {
+      Sfx.whoosh(0.9);
+      vez(150, function () { Sfx.boom(); });
+      vez(650, function () { Sfx.boom(true); Sfx.chord(82, 1.4); Fx.burst(cx, cy, { count: 200, power: 15 }); Fx.shake(el); Fx.flameWall(2000); });
+    } else {
+      Sfx.whoosh(0.6);
+      vez(650, function () { Sfx.boom(true); Fx.burst(cx, cy, { count: 160, power: 13 }); Fx.shake(el); });
+    }
     if (cup.chaos.enabled && !App.chaosMain(t, m.id)) {
       var tentou = t.chaosTried || (t.chaosTried = []), sai = false;
       if (cup.chaos.mode === 'stage') sai = true;
@@ -619,7 +644,7 @@
         tentou.push(m.id); App.save();
         sai = Math.random() * 100 < App.chanceDa(cup, t.bracket, m);
       }
-      if (sai) setTimeout(function () { if (el.isConnected) App.drawCard(ctx); }, 1900);
+      if (sai) vez(nivel === 'gf' ? 3600 : nivel === 'final' ? 2400 : 1900, function () { App.drawCard(ctx); });
     }
   };
 

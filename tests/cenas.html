@@ -356,6 +356,15 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       __erros.push('CARTAS: ' + err.message + '\n' + log.slice(-3).join('\n')); show(); relatar('CARTAS FALHOU: ' + err.message);
     }
   }
+  function palcoAte(tipo) {
+    var c = cupBase(8); c.chaos.enabled = false; var t = tour(c, 'g0', 1); location.hash = '#/torneio/' + t.id;
+    for (var n = 0; n < 60; n++) {
+      var r = B.resolve(t.bracket), m = B.nextMatch(t.bracket, r);
+      if (!m || B.matchKind(t.bracket, m) === tipo) break;
+      B.setResult(t.bracket, m.id, rnd() < 0.5 ? r[m.id].p1 : r[m.id].p2, null);
+    }
+    window.__depois = function () { App.stage(c, t, m); };
+  }
   function fecharJanelas() { [].forEach.call(document.querySelectorAll('.modal-bg'), function (x) { x.remove(); }); }
   var seed = 7; function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
   function cupBase(n) {
@@ -509,6 +518,9 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       [].filter.call(document.querySelectorAll('.modal button'), function (b) { return /Sortear/.test(b.textContent); })[0].click();
       window.setInterval = origSI; window.clearInterval = origCI; }; },
     english: function () { cartaNaPartida('Only English', function (e, o) { e.multa = 1; e.acusados = {}; e.acusados[o.p2] = true; }); },
+    // Palco das finais: joga a chave até a próxima partida ser do tipo pedido e abre o palco dela.
+    palcofinal: function () { palcoAte('final'); },
+    palcogf: function () { palcoAte('gf'); },
     // ---- cartas do caos (versão 2 do baralho) ----
     // Revela uma carta escolhida pelo nome numa partida pronta, sem a animação de virar (para a captura sair estável).
     // Monta a entrada à mão e abre "ver a carta" da partida.
