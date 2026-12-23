@@ -89,6 +89,10 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
     roleta: function () { var c = cupBase(8); location.hash = '#/copa'; setTimeout(function () {}, 0); window.__depois = function () { App.roulette(c); }; },
     palco: function () { var c = cupBase(8); var t = tour(c, 'g0', 3); location.hash = '#/torneio/t0';
       window.__depois = function () { var r = B.resolve(t.bracket); var m = B.playOrder(t.bracket).filter(function (x) { return r[x.id].state === 'ready'; })[0]; App.stage(c, t, m); }; },
+    carta: function () { var c = cupBase(8); var t = tour(c, 'g0', 3); location.hash = '#/torneio/t0';
+      window.__depois = function () { var r = B.resolve(t.bracket); var m = B.playOrder(t.bracket).filter(function (x) { return r[x.id].state === 'ready'; })[0];
+        App.drawCard({ cup: c, tour: t, match: m });
+        setTimeout(function () { if (/Ajuste de pontos/.test(document.body.innerText) || document.querySelector(".modal input[type=number]")) { __erros.push('painel de ajuste ainda aparece'); show(); } }, 50); }; },
     campeao: function () { var c = cupBase(8); var t = tour(c, 'g0', 999); location.hash = '#/torneio/t0'; window.__depois = function () { App.celebrate(c, t); }; },
     coroacao: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); tour(c, 'g4', 999); location.hash = '#/ranking'; window.__depois = function () { App.coronation(c); }; },
     config: function () { cupBase(4); location.hash = '#/config'; },

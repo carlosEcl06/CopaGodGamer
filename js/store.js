@@ -32,7 +32,7 @@
       settings: { sfx: true, volume: 0.7, reduced: false, rarityWeights: { comum: 60, rara: 25, epica: 12, lendaria: 3 } },
       participants: [],
       games: [],
-      cards: DEFAULT_CARDS.map(function (c) { return { id: uid('c'), name: c[0], effect: c[1], rarity: c[2], emoji: c[3], image: null, points: 0, active: true }; }),
+      cards: DEFAULT_CARDS.map(function (c) { return { id: uid('c'), name: c[0], effect: c[1], rarity: c[2], emoji: c[3], image: null, active: true }; }),
       cups: [],
       activeCupId: null
     };

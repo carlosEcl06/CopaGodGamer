@@ -436,7 +436,7 @@
         h('div.row', h('span.badge.gold', 'Próxima: ' + B.roundName(br, nextM)),
           UI.avatar(App.p(o.p1)), h('b', App.pname(o.p1)), h('span.flame-text', { style: { fontFamily: 'var(--font-metal)', fontSize: '30px' } }, 'VS'), h('b', App.pname(o.p2)), UI.avatar(App.p(o.p2))),
         h('div.row',
-          cup.chaos.enabled ? h('button.gold', { on: { click: function () { App.drawCard({ cup: cup, tour: t, match: nextM, players: [o.p1, o.p2], after: App.render }); } } }, '🎴 Carta do caos') : null,
+          cup.chaos.enabled ? h('button.gold', { on: { click: function () { App.drawCard({ cup: cup, tour: t, match: nextM, after: App.render }); } } }, '🎴 Carta do caos') : null,
           h('button.fire', { on: { click: function () { App.stage(cup, t, nextM); } } }, '⚔ Palco VS')))));
     }
 
@@ -451,7 +451,7 @@
         side(m, o, o.p1, 1), side(m, o, o.p2, 2),
         cards.length ? h('div.mcards', cards.join(' · ')) : null,
         (o.state === 'ready' || o.state === 'done') ? h('div.mtools',
-          cup.chaos.enabled && o.state === 'ready' ? h('button.tiny.ghost', { title: 'Carta do caos', on: { click: function () { App.drawCard({ cup: cup, tour: t, match: m, players: [o.p1, o.p2], after: App.render }); } } }, '🎴') : null,
+          cup.chaos.enabled && o.state === 'ready' ? h('button.tiny.ghost', { title: 'Carta do caos', on: { click: function () { App.drawCard({ cup: cup, tour: t, match: m, after: App.render }); } } }, '🎴') : null,
           o.state === 'ready' ? h('button.tiny.ghost', { title: 'Palco VS', on: { click: function () { App.stage(cup, t, m); } } }, '⚔') : null,
           o.state === 'done' ? h('button.tiny.ghost', { title: 'Desfazer resultado', on: { click: function () { undo(m); } } }, '↺ desfazer') : null) : null);
       return el;
@@ -571,14 +571,14 @@
         h('div.vsbig.flame-text.flame-anim', 'VS'),
         h('div.fighter.r', UI.avatar(App.p(o.p2), 'xl'), h('div.fname.flame-text', App.pname(o.p2)))),
       h('div.row', { style: { justifyContent: 'center' } },
-        cup.chaos.enabled ? h('button.gold', { on: { click: function () { App.drawCard({ cup: cup, tour: t, match: m, players: [o.p1, o.p2], after: App.render }); } } }, '🎴 Carta do caos') : null,
+        cup.chaos.enabled ? h('button.gold', { on: { click: function () { App.drawCard({ cup: cup, tour: t, match: m, after: App.render }); } } }, '🎴 Carta do caos') : null,
         h('button.fire', { on: { click: function () { el.remove(); } } }, 'Lutar! ⚔')));
     document.body.appendChild(el);
     Sfx.whoosh(0.6);
     setTimeout(function () { Sfx.boom(true); Fx.burst(innerWidth / 2, innerHeight / 2, { count: 160, power: 13 }); Fx.shake(el); }, 650);
     var auto = cup.chaos.enabled && (cup.chaos.mode === 'stage' || (cup.chaos.mode === 'chance' && Math.random() * 100 < cup.chaos.chance));
     var already = (t.chaos || []).some(function (x) { return x.matchId === m.id; });
-    if (auto && !already) setTimeout(function () { App.drawCard({ cup: cup, tour: t, match: m, players: [o.p1, o.p2], after: App.render }); }, 1900);
+    if (auto && !already) setTimeout(function () { App.drawCard({ cup: cup, tour: t, match: m, after: App.render }); }, 1900);
     function key(e) { if (e.key === 'Escape') { el.remove(); document.removeEventListener('keydown', key); } }
     document.addEventListener('keydown', key);
   };

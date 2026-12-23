@@ -23,8 +23,8 @@ ou em outro PC.
 
 - **Guerreiros:** nome, apelido, cor e foto. A foto é reduzida automaticamente.
 - **Jogos:** capa, regras da casa (aparecem no topo do minitorneio) e formato preferido.
-- **Cartas do caos:** nome, efeito, imagem ou emoji, raridade (comum, rara, épica, lendária, com pesos ajustáveis) e
-  pontos sugeridos. Já vêm 16 cartas de exemplo para editar ou apagar.
+- **Cartas do caos:** nome, efeito, imagem ou emoji, raridade (comum, rara, épica, lendária, com pesos
+  ajustáveis). Já vêm 16 cartas de exemplo para editar ou apagar.
 - **Copa:**
   - quantos minitorneios, quais guerreiros e quais jogos entram na roleta (com ou sem repetição);
   - tabela de pontos por colocação, com predefinições ou totalmente editável;
@@ -47,7 +47,7 @@ ou em outro PC.
   de ouro do underdog que volta pela lower e faz o comeback. Avanço por BYE não conta vitória.
 - **Ranking:**
   - aparece com revelação dramática (do último ao líder) ao fim de cada minitorneio e pode ser aberto a qualquer hora;
-  - mostra pontos por jogo, quantos subiu ou desceu e ajustes manuais com motivo (para cartas, punições e apostas);
+  - mostra pontos por jogo, quantos subiu ou desceu e ajustes manuais com motivo (punições, apostas, efeitos de carta etc.);
   - **⚡ ao vivo:** durante um minitorneio, as vitórias já garantidas aparecem ao lado de cada um (no ranking e no
     telão). A colocação entra quando ele termina.
 - **Celebrações:**

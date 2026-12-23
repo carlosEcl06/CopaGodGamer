@@ -122,7 +122,6 @@
       h('div.art', c.image ? h('img', { src: c.image, alt: '' }) : (c.emoji || '🔥')),
       h('div.cname', c.name),
       h('div.ceff', c.effect),
-      c.points ? h('div.center', h('span.badge.fire', (c.points > 0 ? '+' : '') + c.points + ' pts')) : null,
       h('div.crar', RAR[c.rarity] || 'Comum'));
   };
 
@@ -144,20 +143,19 @@
 
   function editCard(c) {
     var s = Store.state, isNew = !c;
-    var d = c ? JSON.parse(JSON.stringify(c)) : { id: Store.uid('c'), name: '', effect: '', rarity: 'comum', emoji: '🔥', image: null, points: 0, active: true };
+    var d = c ? JSON.parse(JSON.stringify(c)) : { id: Store.uid('c'), name: '', effect: '', rarity: 'comum', emoji: '🔥', image: null, active: true };
     var m, name = h('input', { type: 'text', value: d.name, placeholder: 'Nome da carta' });
     var eff = h('textarea', { placeholder: 'O que acontece quando ela é sorteada' }, d.effect);
     var emoji = h('input', { type: 'text', value: d.emoji || '', style: { width: '90px' } });
-    var pts = h('input', { type: 'number', step: 1, value: d.points || 0 });
     var rar = h('select', Object.keys(RAR).map(function (k) { return h('option', { value: k }, RAR[k]); }));
     rar.value = d.rarity;
     var act = h('input', { type: 'checkbox', checked: d.active !== false });
     var preview = h('div');
     function upd() {
-      d.name = name.value || 'Sem nome'; d.effect = eff.value; d.emoji = emoji.value; d.rarity = rar.value; d.points = Number(pts.value) || 0; d.active = act.checked;
+      d.name = name.value || 'Sem nome'; d.effect = eff.value; d.emoji = emoji.value; d.rarity = rar.value; d.active = act.checked;
       UI.clear(preview).appendChild(App.cardEl(d));
     }
-    [name, eff, emoji, pts, rar, act].forEach(function (x) { x.addEventListener('input', upd); x.addEventListener('change', upd); });
+    [name, eff, emoji, rar, act].forEach(function (x) { x.addEventListener('input', upd); x.addEventListener('change', upd); });
     var body = h('form', { on: { submit: function (e) {
         e.preventDefault(); upd(); d.name = name.value.trim();
         if (!d.name) { UI.toast('Dê um nome à carta.'); return; }
@@ -168,9 +166,7 @@
       h('div.row', { style: { alignItems: 'flex-start', gap: '22px' } },
         h('div', { style: { flex: 1, minWidth: '260px' } },
           h('label', 'Nome'), name, h('label', 'Efeito'), eff,
-          h('div.row', h('div', h('label', 'Raridade'), rar), h('div', h('label', 'Emoji (sem imagem)'), emoji),
-            h('div', h('label', 'Pontos sugeridos'), pts)),
-          h('p.small.muted', 'Pontos sugeridos: ao sortear, a tela oferece aplicar esse ajuste (+ ou -) a um jogador. Deixe 0 se o efeito não mexe em pontos.'),
+          h('div.row', h('div', h('label', 'Raridade'), rar), h('div', h('label', 'Emoji (sem imagem)'), emoji)),
           h('label', 'Imagem'), UI.imagePicker(d.image, function (x) { d.image = x; upd(); }, { w: '150px', h: '100px', max: 512 }),
           h('label.check', act, 'Ativa no baralho')),
         preview),
@@ -199,7 +195,7 @@
     return pool[pool.length - 1];
   };
 
-  /* Revela uma carta com animação. ctx (opcional): {cup, tour, match, players: [ids]} para registrar e aplicar pontos. */
+  /* Revela uma carta com animação. ctx (opcional): {cup, tour, match, after} para registrar no diário do caos. */
   App.drawCard = function (ctx) {
     var used = [];
     if (ctx && ctx.cup && ctx.cup.chaos.noRepeat) {
@@ -226,17 +222,6 @@
       ctx.tour.chaos = ctx.tour.chaos || [];
       ctx.tour.chaos.push({ id: Store.uid('k'), matchId: ctx.match ? ctx.match.id : null, cardId: c.id, at: Date.now() });
       App.save();
-    }
-    if (ctx && ctx.cup && ctx.players && ctx.players.length) {
-      var who = h('select', ctx.players.map(function (pid) { return h('option', { value: pid }, App.pname(pid)); }));
-      var amt = h('input', { type: 'number', step: 1, value: c.points || 1 });
-      actions.appendChild(h('div.panel.row', { style: { padding: '10px 16px' } },
-        h('span.small', 'Ajuste de pontos:'), amt, who,
-        h('button.gold.tiny', { on: { click: function () {
-          var n = Number(amt.value) || 0; if (!n) return;
-          ctx.cup.adjustments.push({ id: Store.uid('a'), pid: who.value, points: n, reason: 'Carta: ' + c.name, tIndex: ctx.cup.tournaments.indexOf(ctx.tour), at: Date.now() });
-          App.save(); UI.toast((n > 0 ? '+' : '') + n + ' pts para ' + App.pname(who.value)); Sfx.boom();
-        } } }, 'Aplicar')));
     }
     actions.appendChild(h('button.fire', { on: { click: function () { m.close(); if (ctx && ctx.after) ctx.after(); } } }, 'Que comece o caos!'));
   };
