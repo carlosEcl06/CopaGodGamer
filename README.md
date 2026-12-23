@@ -106,3 +106,16 @@ Testes:
   ficam sincronizadas, sem uma apagar o que a outra fez.
 
 Fontes (licença SIL OFL, textos em `assets/fonts/`): Pirata One, Cinzel, Metal Mania e Barlow Condensed.
+
+## Licença
+
+Copyright (C) 2026 carlosEcl06
+
+Este programa é software livre: você pode redistribuí-lo e/ou modificá-lo sob os termos da
+[GNU General Public License versão 3](LICENSE), publicada pela Free Software Foundation, ou (a seu critério) de
+qualquer versão posterior. Em resumo: pode usar, copiar e modificar à vontade, mas quem distribuir uma versão
+modificada precisa publicá-la com o código aberto, sob a mesma licença.
+
+Este programa é distribuído na esperança de que seja útil, mas SEM NENHUMA GARANTIA. Veja o arquivo `LICENSE`.
+
+As fontes em `assets/fonts/` têm licença própria (SIL Open Font License), com os textos ao lado de cada uma.
