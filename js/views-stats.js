@@ -175,3 +175,46 @@
     v.appendChild(area);
   });
 })(window);
+
+/* Modo telão: para uma janela na TV. Mostra a próxima partida e o ranking e se atualiza sozinho quando outra janela
+   (o notebook de quem organiza) registra resultados. */
+(function (root) {
+  'use strict';
+  var h = UI.h, App = root.App, B = root.Bracket;
+  App.openTV = function () {
+    var w = window.open(location.href.split('#')[0] + '#/telao', 'copa-telao', 'popup,width=1280,height=720');
+    if (!w) { App.go('#/telao'); UI.toast('O navegador bloqueou a janela nova: o telão abriu aqui mesmo.'); }
+    else UI.toast('Telão aberto numa janela nova: arraste para a TV e aperte F11.');
+  };
+  App.route(/^#\/telao$/, function (v) {
+    var cup = App.cup();
+    var exit = h('button.ghost.tv-exit', { on: { click: function () { App.go('#/copa'); } } }, '✕ sair do telão');
+    if (!cup) { v.appendChild(h('div.tv', exit, h('div.tv-head', h('h1.flame-text.flame-anim', 'COPA GOD GAMER')), h('div.empty', 'Nenhuma copa em andamento.'))); return; }
+    var t = (cup.tournaments || []).filter(function (x) { return x.status === 'running'; }).slice(-1)[0];
+    var g = t ? App.g(t.gameId) : null, done = App.finishedCount(cup);
+    var left;
+    if (t && t.bracket) {
+      var res = B.resolve(t.bracket), next = B.playOrder(t.bracket).filter(function (m) { return res[m.id].state === 'ready'; });
+      var m = next[0];
+      left = m ? h('div.tv-vs',
+        h('div.muted', { style: { fontSize: 'clamp(18px, 2vw, 34px)', letterSpacing: '.2em' } }, 'PRÓXIMA BATALHA · ' + B.roundName(t.bracket, m).toUpperCase()),
+        h('div.row', { style: { justifyContent: 'center', gap: '4vw', margin: '3vh 0' } },
+          h('div', UI.avatar(App.p(res[m.id].p1), 'xl'), h('div.nm.flame-text', App.pname(res[m.id].p1))),
+          h('div.vs.flame-text.flame-anim', 'VS'),
+          h('div', UI.avatar(App.p(res[m.id].p2), 'xl'), h('div.nm.flame-text', App.pname(res[m.id].p2)))),
+        next[1] ? h('div.muted', { style: { fontSize: 'clamp(16px, 1.6vw, 28px)' } }, 'Depois: ' + App.pname(res[next[1].id].p1) + ' × ' + App.pname(res[next[1].id].p2)) : null)
+        : h('div.tv-vs', h('div.nm.flame-text', 'Minitorneio decidido!'));
+    } else {
+      left = h('div.tv-vs', h('div.vs.flame-text.flame-anim', cup.status === 'finished' ? '👑' : '🎡'),
+        h('div.nm.flame-text', cup.status === 'finished' ? 'GOD GAMER: ' + (cup.championId ? App.pname(cup.championId) : '') : 'Aguardando o sorteio do próximo jogo...'));
+    }
+    var st = App.standings(cup).slice(0, 8);
+    var right = h('div.tv-rank', h('h2', { style: { marginTop: 0 } }, '🏆 Ranking'), done ? st.map(function (r) {
+      return h('div.rank-row.p' + r.pos, h('div.pos', r.pos + 'º'), UI.avatar(App.p(r.id)), h('div.who', h('div.name', App.pname(r.id))), h('div'), h('div.total.flame-text', UI.fmt(r.total)));
+    }) : h('div.empty', 'Ninguém pontuou ainda.'));
+    v.appendChild(h('div.tv', exit,
+      h('div.tv-head', h('h1.flame-text.flame-anim', cup.name),
+        h('div.muted', { style: { fontSize: 'clamp(18px, 2vw, 34px)', textAlign: 'right' } }, g ? '🎮 ' + g.name : '', h('br'), 'minitorneio ' + Math.min(done + (t ? 1 : 0), cup.numTournaments) + ' de ' + cup.numTournaments)),
+      left, right));
+  });
+})(window);

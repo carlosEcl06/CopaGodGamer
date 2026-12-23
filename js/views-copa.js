@@ -158,6 +158,7 @@
         h('p.sub', cup.status === 'finished' ? 'Encerrada. Glória eterna ao God Gamer!' : done + ' de ' + cup.numTournaments + ' minitorneios encerrados · ' + cup.participantIds.length + ' guerreiros')),
       h('div.row',
         h('button.gold', { on: { click: function () { App.go('#/ranking'); } } }, '🏆 Ranking'),
+        h('button', { title: 'Abre uma janela para a TV que se atualiza sozinha', on: { click: function () { App.openTV(); } } }, '📺 Telão'),
         h('button', { on: { click: function () { App.go('#/copa/editar'); } } }, '⚙ Ajustes da copa'))));
 
     var list = h('div');

@@ -61,6 +61,8 @@ ou em outro PC.
   - confronto direto entre todos e as maiores rivalidades;
   - recordes ("Rei da repescagem", "Rei das finais"...);
   - perfil de cada guerreiro com carrasco, freguês e jogo forte.
+- **Telão (📺 no painel da copa):** abre uma janela para a TV com a próxima batalha em tamanho grande e o ranking. Ela se
+  atualiza sozinha conforme os resultados são registrados no notebook. Arraste para a TV e aperte F11.
 - **Várias janelas:** dá para deixar o app aberto em duas janelas (uma na TV, outra no notebook). O que muda numa aparece
   na outra, sem uma sobrescrever a outra.
 - **Clima:** brasas no fundo, explosões de fogo, sons sintetizados na hora (acordes distorcidos, explosões, roleta)

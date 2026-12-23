@@ -293,3 +293,17 @@ input[type=checkbox] { accent-color: var(--ember); width: 18px; height: 18px; ve
 }
 
 @media (max-width: 1560px) { nav.main a { font-size: 13px; padding: 8px 7px; letter-spacing: .03em; } }
+
+/* ---------- modo telão ---------- */
+body.telao header.top { display: none; }
+body.telao main#view { max-width: none; padding: 2vh 3vw; }
+.tv { display: grid; grid-template-columns: 1.35fr 1fr; gap: 3vw; min-height: 94vh; align-items: center; }
+.tv .tv-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+.tv .tv-head h1 { font-size: clamp(40px, 5vw, 90px); margin: 0; }
+.tv .tv-vs { text-align: center; }
+.tv .tv-vs .vs { font-family: var(--font-title); font-size: clamp(60px, 9vw, 170px); line-height: 1; }
+.tv .tv-vs .nm { font-family: var(--font-title); font-size: clamp(36px, 4.5vw, 84px); }
+.tv .tv-rank .rank-row { padding: 1vh 1vw; }
+.tv .tv-rank .rank-row .total { font-size: clamp(30px, 3vw, 56px); }
+.tv .tv-exit { position: fixed; right: 14px; bottom: 10px; opacity: .15; }
+.tv .tv-exit:hover { opacity: 1; }

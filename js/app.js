@@ -100,6 +100,7 @@
       a.classList.toggle('on', r === '#/' ? hash === '#/' : hash.indexOf(r) === 0 || (r === '#/copa' && hash.indexOf('#/torneio') === 0));
     });
     var view = UI.clear(document.getElementById('view'));
+    document.body.classList.toggle('telao', hash.indexOf('#/telao') === 0);
     for (var i = 0; i < routes.length; i++) {
       var m = hash.match(routes[i][0]);
       if (m) { routes[i][1](view, m); scrollTo(0, 0); return; }
