@@ -9,9 +9,8 @@
   function cupForm(v, cup) {
     var s = Store.state, isNew = !cup;
     var started = cup && cup.tournaments.length > 0;
-    var year = new Date().getFullYear(), half = new Date().getMonth() < 6 ? 1 : 2;
     var d = cup ? JSON.parse(JSON.stringify(cup)) : {
-      id: Store.uid('cup'), name: 'Copa God Gamer ' + year + '.' + half, createdAt: Date.now(), status: 'running',
+      id: Store.uid('cup'), name: 'Copa God Gamer', createdAt: Date.now(), status: 'running',
       participantIds: s.participants.filter(function (p) { return !p.retired; }).map(function (p) { return p.id; }), gamePoolIds: s.games.map(function (g) { return g.id; }),
       numTournaments: Math.min(3, Math.max(1, s.games.length)), allowRepeatGames: false,
       defaults: { format: 'double', reset: true, thirdPlace: true },
@@ -22,7 +21,7 @@
     if (!d.scoring.placement.length) d.scoring.placement = App.presets.linear.make(d.participantIds.length);
 
     v.appendChild(h('h1.flame-text', isNew ? 'Forjar nova copa' : 'Ajustes da copa'));
-    var name = h('input', { type: 'text', value: d.name });
+    var name = h('input', { type: 'text', value: d.name, placeholder: 'Copa God Gamer' });
 
     // participantes
     var pbox = h('div');

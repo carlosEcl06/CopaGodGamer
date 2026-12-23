@@ -561,6 +561,9 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
     palcogf: function () { palcoAte('gf'); },
     notificacao: function () { cupBase(8); location.hash = '#/copa'; window.__depois = function () { UI.toast('🦓 ZEBRA! Lilith (7º) derrubou Arthas (1º)!', 60000); UI.toast('Minitorneio reaberto: os pontos dele saíram do ranking até terminar de novo.', 60000); }; },
     botao2: function () { cartaNaPartida('Botão Proibido', function (e) { e.sorteio = [{ item: 'ZL', quem: null }]; e.rejeitados = ['R']; }); },
+    novacopa: function () { cupBase(8); Store.state.cups = []; Store.state.activeCupId = null; location.hash = '#/copa/nova';
+      window.__depois = function () { setTimeout(function () { var i = document.querySelector('#view input[type=text]');
+        if (!i || i.value !== 'Copa God Gamer') { __erros.push('nome padrão da copa: ' + (i && i.value)); show(); } }, 0); }; },
     // ---- cartas do caos (versão 2 do baralho) ----
     // Revela uma carta escolhida pelo nome numa partida pronta, sem a animação de virar (para a captura sair estável).
     // Monta a entrada à mão e abre "ver a carta" da partida.
