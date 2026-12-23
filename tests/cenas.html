@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Copa God Gamer — cenas de teste</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>#erros { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99999; background: #b00; color: #fff; font: 14px monospace; white-space: pre-wrap; padding: 8px; }
+#erros:empty { display: none; }
+*, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }</style>
+<script>
+/* Abre o app com dados montados para uma cena e mostra qualquer erro de JavaScript na tela.
+ * Uso: cenas.html?cena=bracket  (ver a lista em CENAS). Sem IndexedDB: tudo síncrono, para a captura de tela
+ * do Firefox (--screenshot) já pegar a tela desenhada. Não grava nada no armazenamento do app de verdade. */
+window.__erros = [];
+window.onerror = function (msg, src, line, col, err) { __erros.push(msg + ' @ ' + (src || '').split('/').pop() + ':' + line); show(); };
+function show() { var e = document.getElementById('erros'); if (e) e.textContent = __erros.join('\n'); }
+Object.defineProperty(window, 'indexedDB', { value: undefined });
+try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
+</script>
+</head>
+<body>
+<canvas id="embers"></canvas>
+<div id="app"></div>
+<canvas id="fx"></canvas>
+<div id="toasts"></div>
+<div id="erros"></div>
+<script src="../js/bracket.js"></script>
+<script src="../js/store.js"></script>
+<script src="../js/sfx.js"></script>
+<script src="../js/fx.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/app.js"></script>
+<script src="../js/views-cadastros.js"></script>
+<script src="../js/views-copa.js"></script>
+<script>
+(function () {
+  var B = Bracket, cena = (location.search.match(/cena=([\w-]+)/) || [])[1] || 'inicio';
+  var seed = 7; function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  function cupBase(n) {
+    App.demo = App.demo;
+    var s = Store.state;
+    var names = ['Arthas', 'Valquíria', 'Ragnar', 'Morgana', 'Beowulf', 'Lilith', 'Thorin', 'Selene', 'Odin', 'Freya'];
+    var colors = ['#ff5a1f', '#4fa3ff', '#c25bff', '#6fdc6a', '#f4c25b', '#ff4f8a', '#22d3c5', '#e0e0e0', '#ffa', '#aaf'];
+    for (var i = 0; i < n; i++) s.participants.push({ id: 'p' + i, name: names[i], nick: '', photo: null, color: colors[i] });
+    ['Jogo de Luta', 'Corrida de Kart', 'Futebol', 'Party Game', 'Tiro Arena', 'Ritmo'].forEach(function (g, i) { s.games.push({ id: 'g' + i, name: g, cover: null, notes: i === 0 ? 'Melhor de 3, 3 vidas, sem itens.' : '' }); });
+    var cup = { id: 'cup1', name: 'Copa God Gamer 2027.1', createdAt: Date.now(), status: 'running',
+      participantIds: s.participants.map(function (p) { return p.id; }), gamePoolIds: s.games.map(function (g) { return g.id; }),
+      numTournaments: 3, allowRepeatGames: false, defaults: { format: 'double', reset: true, thirdPlace: true },
+      scoring: { preset: 'linear', placement: B.linearTable(n), winBonus: 1, tieMode: 'best' },
+      chaos: { enabled: true, mode: 'manual', chance: 50, noRepeat: true }, tournaments: [], adjustments: [], championId: null };
+    s.cups.push(cup); s.activeCupId = cup.id;
+    return cup;
+  }
+  function tour(cup, gid, played, format) {
+    var t = { id: 't' + cup.tournaments.length, gameId: gid, status: 'running', format: format || 'double', reset: true, thirdPlace: true,
+              slots: B.slotsDirect(cup.participantIds.slice()), chaos: [], result: null };
+    t.bracket = B.build(t.slots, { format: t.format, reset: true, thirdPlace: true });
+    cup.tournaments.push(t);
+    var k = 0;
+    while (k < played && !B.isFinished(t.bracket)) {
+      var res = B.resolve(t.bracket), m = B.playOrder(t.bracket).filter(function (x) { return res[x.id].state === 'ready'; })[0];
+      if (!m) break;
+      B.setResult(t.bracket, m.id, rnd() < 0.55 ? res[m.id].p1 : res[m.id].p2, null); k++;
+    }
+    if (B.isFinished(t.bracket)) { t.status = 'finished'; t.result = B.score(t.bracket, cup.scoring, cup.participantIds); }
+    if (played === 0) t.status = 'seeding', t.bracket = null;
+    App.rescore(cup);
+    return t;
+  }
+  var CENAS = {
+    inicio: function () {},
+    demo: function () { cupBase(8); },
+    guerreiros: function () { cupBase(8); location.hash = '#/guerreiros'; },
+    jogos: function () { cupBase(8); location.hash = '#/jogos'; },
+    cartas: function () { cupBase(8); location.hash = '#/cartas'; },
+    nova: function () { cupBase(8); Store.state.cups = []; Store.state.activeCupId = null; location.hash = '#/copa/nova'; },
+    copa: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 5); location.hash = '#/copa'; },
+    montagem: function () { var c = cupBase(6); tour(c, 'g1', 0); location.hash = '#/torneio/t0'; },
+    chave: function () { var c = cupBase(8); tour(c, 'g0', 7); location.hash = '#/torneio/t0'; },
+    chave6: function () { var c = cupBase(6); tour(c, 'g0', 4); location.hash = '#/torneio/t0'; },
+    simples: function () { var c = cupBase(7); tour(c, 'g3', 3, 'single'); location.hash = '#/torneio/t0'; },
+    fim: function () { var c = cupBase(8); tour(c, 'g0', 999); location.hash = '#/torneio/t0'; },
+    ranking: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999);
+      c.adjustments.push({ id: 'a1', pid: 'p3', points: 2, reason: 'Carta: Pacto Sombrio', tIndex: 1 }); location.hash = '#/ranking'; },
+    final: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); tour(c, 'g4', 999); location.hash = '#/historico'; },
+    roleta: function () { var c = cupBase(8); location.hash = '#/copa'; setTimeout(function () {}, 0); window.__depois = function () { App.roulette(c); }; },
+    palco: function () { var c = cupBase(8); var t = tour(c, 'g0', 3); location.hash = '#/torneio/t0';
+      window.__depois = function () { var r = B.resolve(t.bracket); var m = B.playOrder(t.bracket).filter(function (x) { return r[x.id].state === 'ready'; })[0]; App.stage(c, t, m); }; },
+    campeao: function () { var c = cupBase(8); var t = tour(c, 'g0', 999); location.hash = '#/torneio/t0'; window.__depois = function () { App.celebrate(c, t); }; },
+    coroacao: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); tour(c, 'g4', 999); location.hash = '#/ranking'; window.__depois = function () { App.coronation(c); }; },
+    config: function () { cupBase(4); location.hash = '#/config'; }
+  };
+  window.__antesDeDesenhar = function () {
+    Store.state.settings.sfx = false;
+    try { (CENAS[cena] || CENAS.inicio)(); } catch (e) { __erros.push('cena: ' + e.message + '\n' + e.stack); show(); }
+    try { if (window.__depois) window.__depois(); } catch (e) { __erros.push('depois: ' + e.message + '\n' + e.stack); show(); }
+  };
+  App.start();
+  window.addEventListener('load', show);
+})();
+</script>
+</body>
+</html>
