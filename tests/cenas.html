@@ -100,6 +100,8 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
         pre.textContent = App.rankingText(c) + '\n\n----- CSV -----\n' + csv; document.body.appendChild(pre); }; },
     aposentado: function () { var c = cupBase(6); tour(c, 'g0', 999); Store.state.participants[2].retired = true; location.hash = '#/guerreiros'; },
     telao: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 6); location.hash = '#/telao'; },
+    aovivo: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 6); location.hash = '#/ranking'; },
+    aovivo0: function () { var c = cupBase(6); tour(c, 'g0', 3); location.hash = '#/ranking'; },
     stats: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); tour(c, 'g4', 999);
       var cs = Store.state.cards; c.tournaments.forEach(function (t, i) { t.chaos = [0, 1, 2, i].map(function (k) { return { id: 'k' + i + k, matchId: t.bracket.matches[k].id, cardId: cs[k].id, at: 0 }; }); }); location.hash = '#/estatisticas'; },
     perfil: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); location.hash = '#/estatisticas'; window.__depois = function () { App.profile('p2'); }; },

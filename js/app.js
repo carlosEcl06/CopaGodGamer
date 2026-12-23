@@ -64,6 +64,14 @@
   };
   function avg(a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : 99; }
 
+  /* Pontos já garantidos no minitorneio em andamento: as vitórias (bônus por vitória). A colocação entra no fim. */
+  App.livePoints = function (cup) {
+    var t = (cup.tournaments || []).filter(function (x) { return x.status === 'running' && x.bracket; }).slice(-1)[0];
+    if (!t) return null;
+    var w = root.Bracket.wins(t.bracket), bonus = Number(cup.scoring.winBonus) || 0, out = {};
+    Object.keys(w).forEach(function (id) { if (w[id]) out[id] = w[id] * bonus; });
+    return { tour: t, pts: out };
+  };
   App.finishedCount = function (cup) { return (cup.tournaments || []).filter(function (t) { return t.status === 'finished'; }).length; };
 
   /* ---------------- shell ---------------- */

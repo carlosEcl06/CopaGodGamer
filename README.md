@@ -47,7 +47,9 @@ ou em outro PC.
   de ouro do underdog que volta pela lower e faz o comeback. Avanço por BYE não conta vitória.
 - **Ranking:**
   - aparece com revelação dramática (do último ao líder) ao fim de cada minitorneio e pode ser aberto a qualquer hora;
-  - mostra pontos por jogo, quantos subiu ou desceu e ajustes manuais com motivo (para cartas, punições e apostas).
+  - mostra pontos por jogo, quantos subiu ou desceu e ajustes manuais com motivo (para cartas, punições e apostas);
+  - **⚡ ao vivo:** durante um minitorneio, as vitórias já garantidas aparecem ao lado de cada um (no ranking e no
+    telão). A colocação entra quando ele termina.
 - **Celebrações:**
   - campeão do minitorneio, com destaque especial para quem veio da repescagem: *COMEBACK DA REPESCAGEM!*;
   - alerta de **zebra** quando alguém lá de baixo derruba alguém do topo;

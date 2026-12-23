@@ -659,7 +659,7 @@
         h('button.ghost', { title: 'Planilha (abre no Excel / LibreOffice)', on: { click: function () { App.csvRanking(cup); } } }, '📊 Planilha'),
         cup.status === 'finished' ? h('button.gold', { on: { click: function () { App.coronation(cup); } } }, '👑 Coroação') : null,
         h('button.fire', { on: { click: function () { App.go('#/copa'); } } }, cup.status === 'finished' ? 'Ver a copa' : 'Seguir para a próxima ⚔'))));
-    var maxT = Math.max(1, cur[0] ? cur[0].total : 1);
+    var maxT = Math.max(1, cur[0] ? cur[0].total : 1), live = t ? null : App.livePoints(cup);
     var listEl = h('div.rank-list');
     var rows = cur.map(function (r) {
       var p = App.p(r.id), gained = t && r.byT[t.id] ? r.byT[t.id].total : null;
@@ -672,13 +672,25 @@
             var e = r.byT[x.id], gg = App.g(x.gameId);
             return h('span.b', { title: gg ? gg.name : '' }, (gg ? gg.name.slice(0, 14) : '?') + ': ' + (e ? UI.fmt(e.total) + ' (' + e.place + 'º)' : '–'));
           }), r.adj ? h('span.b', 'ajustes: ' + (r.adj > 0 ? '+' : '') + UI.fmt(r.adj)) : null)),
-        h('div.delta' + (mv > 0 ? '.up' : mv < 0 ? '.down' : ''), gained !== null ? '+' + UI.fmt(gained) + ' pts' : '', h('br'), mv > 0 ? '▲ ' + mv : mv < 0 ? '▼ ' + (-mv) : ''),
+        h('div.delta' + (mv > 0 ? '.up' : mv < 0 ? '.down' : ''), gained !== null ? '+' + UI.fmt(gained) + ' pts' : '', h('br'), mv > 0 ? '▲ ' + mv : mv < 0 ? '▼ ' + (-mv) : '',
+          live && live.pts[r.id] ? h('div.badge', { title: 'Vitórias no minitorneio em andamento: já garantidas, entram no total quando ele terminar' }, '⚡ +' + UI.fmt(live.pts[r.id]) + ' ao vivo') : null),
         h('div.total.flame-text', UI.fmt(r.total)), bar);
       row._bar = bar; row._w = Math.max(2, r.total / maxT * 100);
       return row;
     });
     v.appendChild(listEl);
-    if (!done) { listEl.appendChild(h('div.empty', 'Ninguém pontuou ainda. Que comecem os jogos!')); return; }
+    if (live && Object.keys(live.pts).length) {
+      var lg = App.g(live.tour.gameId);
+      v.insertBefore(h('p.small.muted', '⚡ Ao vivo: vitórias já garantidas em ' + (lg ? lg.name : 'o minitorneio atual') + '. Os pontos de colocação entram quando ele terminar.'), listEl);
+    }
+    if (!done) {
+      if (live && Object.keys(live.pts).length) {   // nada encerrado ainda: ordena pelas vitórias ao vivo, sem posição oficial
+        var idx2 = cur.map(function (r, i) { return i; }).sort(function (a, b) { return (live.pts[cur[b].id] || 0) - (live.pts[cur[a].id] || 0); });
+        idx2.forEach(function (i) { rows[i].querySelector('.pos').textContent = '–'; rows[i]._bar.style.width = '2%'; listEl.appendChild(rows[i]); });
+        return;
+      }
+      listEl.appendChild(h('div.empty', 'Ninguém pontuou ainda. Que comecem os jogos!')); return;
+    }
     if (reveal && !Store.state.settings.reduced) {
       // revelação de baixo para cima, o líder por último
       rows.forEach(function (row) { row.style.visibility = 'hidden'; listEl.appendChild(row); });
