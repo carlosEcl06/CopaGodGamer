@@ -194,8 +194,9 @@
     var g = t ? App.g(t.gameId) : null, done = App.finishedCount(cup);
     var left;
     if (t && t.bracket) {
-      var res = B.resolve(t.bracket), next = B.playOrder(t.bracket).filter(function (m) { return res[m.id].state === 'ready'; });
-      var m = next[0];
+      var res = B.resolve(t.bracket), m = B.nextMatch(t.bracket, res);
+      var next = m ? [m].concat(B.playOrder(t.bracket).filter(function (x) { return x !== m && res[x.id].state === 'ready'; })
+        .sort(function (a, b) { return (a.b === 'L' ? 0 : 1) - (b.b === 'L' ? 0 : 1); })) : [];
       left = m ? h('div.tv-vs',
         h('div.muted', { style: { fontSize: 'clamp(18px, 2vw, 34px)', letterSpacing: '.2em' } }, 'PRÓXIMA BATALHA · ' + B.roundName(t.bracket, m).toUpperCase()),
         h('div.row', { style: { justifyContent: 'center', gap: '4vw', margin: '3vh 0' } },

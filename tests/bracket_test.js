@@ -14,7 +14,9 @@ function run(B) {
     while (!B.isFinished(t) && n++ < 500) {
       var res = B.resolve(t), ready = B.playOrder(t).filter(function (m) { return res[m.id].state === 'ready'; });
       if (!ready.length) return false;
-      var m = ready[0], o = res[m.id];
+      var m = B.nextMatch(t, res), o = res[m.id];
+      ok(ready.indexOf(m) >= 0, 'próxima partida está pronta: ' + m.id);
+      ok(m.b === 'L' || !ready.some(function (x) { return x.b === 'L'; }), 'repescagem pronta tem a vez sobre ' + m.id);
       ok(o.p1 !== o.p2, 'mesmo jogador dos dois lados em ' + m.id);
       B.setResult(t, m.id, rnd() < 0.5 ? o.p1 : o.p2);
     }
@@ -28,6 +30,15 @@ function run(B) {
         var slots = rep % 2 ? B.slotsDirect(people) : B.slotsFromSeeds(people);
         var t = B.build(slots, { format: format, thirdPlace: rep % 3 !== 2, reset: rep % 3 !== 1 });
         var tag = format + ' n=' + n + ' rep=' + rep;
+        var ord = B.playOrder(t), pos = {};
+        ord.forEach(function (x, k) { pos[x.id] = k; });
+        ok(ord.length === t.matches.length, 'ordem tem todas as partidas ' + tag);
+        t.matches.forEach(function (x) {
+          [x.s1, x.s2].forEach(function (sx) { var src = sx && (sx.win || sx.lose); if (src) ok(pos[src] < pos[x.id], 'ordem: ' + src + ' antes de ' + x.id + ' ' + tag); });
+          var k = B.matchKind(t, x);
+          ok(k === 'gf' ? (x.b === 'GF' || (format === 'single' && x.b === 'W' && x.r === t.rounds)) : x.b !== 'GF', 'tipo ' + k + ' de ' + x.id + ' ' + tag);
+        });
+        ok(B.matchKind(t, ord[ord.length - 1]) === 'gf', 'grande final por último ' + tag);
         ok(playAll(t), tag + ': não terminou');
         var pl = B.placements(t);
         ok(pl && Object.keys(pl).length === n, tag + ': colocações para ' + (pl ? Object.keys(pl).length : 0) + ' de ' + n);

@@ -16,7 +16,7 @@
       numTournaments: Math.min(3, Math.max(1, s.games.length)), allowRepeatGames: false,
       defaults: { format: 'double', reset: true, thirdPlace: true },
       scoring: { preset: 'linear', placement: [], winBonus: 1, tieMode: 'best' },
-      chaos: { enabled: true, mode: 'manual', chance: 50, noRepeat: true },
+      chaos: { enabled: true, mode: 'manual', chance: 50, chanceFinal: 50, chanceGF: 50, noRepeat: true },
       tournaments: [], adjustments: [], championId: null
     };
     if (!d.scoring.placement.length) d.scoring.placement = App.presets.linear.make(d.participantIds.length);
@@ -92,7 +92,15 @@
     var chaosOn = h('input', { type: 'checkbox', checked: d.chaos.enabled });
     var chaosMode = h('select', h('option', { value: 'manual' }, 'Só quando alguém pedir (botão 🎴 no palco)'), h('option', { value: 'stage' }, 'Toda partida, ao abrir o palco VS'), h('option', { value: 'chance' }, 'Chance por partida, ao abrir o palco VS'));
     chaosMode.value = d.chaos.mode;
-    var chance = h('input', { type: 'number', min: 1, max: 100, value: d.chaos.chance || 50 });
+    function pct(v) { return h('input', { type: 'number', min: 0, max: 100, step: 1, value: v, style: { width: '110px' } }); }
+    var chance = pct(d.chaos.chance != null ? d.chaos.chance : 50);
+    var chanceFinal = pct(d.chaos.chanceFinal != null ? d.chaos.chanceFinal : chance.value);
+    var chanceGF = pct(d.chaos.chanceGF != null ? d.chaos.chanceGF : chance.value);
+    var chanceBox = h('div',
+      h('div.row', h('div', h('label', 'Partidas comuns (%)'), chance), h('div', h('label', 'Finais da superior e da repescagem (%)'), chanceFinal), h('div', h('label', 'Grande final (%)'), chanceGF)),
+      h('p.small.muted', 'Na eliminação simples, a final conta como grande final e a disputa de 3º como partida comum. 0% nunca sorteia; 100% sempre.'));
+    function verChance() { chanceBox.style.display = chaosMode.value === 'chance' ? '' : 'none'; }
+    chaosMode.addEventListener('change', verChance); verChance();
     var noRep = h('input', { type: 'checkbox', checked: d.chaos.noRepeat });
 
     v.appendChild(h('div.grid.g2',
@@ -112,7 +120,7 @@
         h('p.small.muted', 'Cada vitória em partida (inclusive na repescagem e na final de reset) soma o bônus: quem volta da repescagem ganha mais vitórias e mais pontos. Avanço por BYE não conta como vitória.')),
       h('div.panel', { style: { gridColumn: '1 / -1' } }, h('h3', 'Cartas do caos'),
         h('label.check', chaosOn, 'Usar cartas do caos nesta copa'),
-        h('div.row', h('div', h('label', 'Quando sortear'), chaosMode), h('div', h('label', 'Chance (%)'), chance)),
+        h('label', 'Quando sortear'), chaosMode, chanceBox,
         h('label.check', noRep, 'Não repetir carta na mesma copa (até o baralho acabar)'))));
 
     v.appendChild(h('div.row.end', { style: { marginTop: '20px' } },
@@ -123,7 +131,8 @@
         d.allowRepeatGames = repeat.checked;
         d.defaults = { format: fmt.value, reset: reset.checked, thirdPlace: third.checked };
         d.scoring.winBonus = Number(winB.value) || 0; d.scoring.tieMode = tie.value;
-        d.chaos = { enabled: chaosOn.checked, mode: chaosMode.value, chance: Math.max(1, Math.min(100, Number(chance.value) || 50)), noRepeat: noRep.checked };
+        function lerPct(x) { var n = Number(x.value); return x.value === '' || isNaN(n) ? 50 : Math.max(0, Math.min(100, Math.round(n))); }
+        d.chaos = { enabled: chaosOn.checked, mode: chaosMode.value, chance: lerPct(chance), chanceFinal: lerPct(chanceFinal), chanceGF: lerPct(chanceGF), noRepeat: noRep.checked };
         if (d.participantIds.length < 2) { UI.toast('Escolha pelo menos 2 guerreiros.'); Sfx.error(); return; }
         if (!d.gamePoolIds.length) { UI.toast('Coloque pelo menos 1 jogo na roleta.'); Sfx.error(); return; }
         if (!d.allowRepeatGames && d.gamePoolIds.length < d.numTournaments) { UI.toast('Há menos jogos na roleta que minitorneios (ou permita repetir jogos).'); Sfx.error(); return; }
@@ -418,7 +427,7 @@
   /* ---- chave em andamento ---- */
   function bracketView(v, cup, t) {
     var br = t.bracket, res = B.resolve(br), order = B.playOrder(br);
-    var nextM = order.filter(function (m) { return res[m.id].state === 'ready'; })[0];
+    var nextM = B.nextMatch(br, res);
     var num = {}; var k = 0;
     order.forEach(function (m) { if (res[m.id].state !== 'auto' && res[m.id].state !== 'skip') num[m.id] = ++k; });
 
@@ -549,6 +558,12 @@
   }
 
   /* ======================= palco VS ======================= */
+  /* Chance (%) de sair carta nesta partida, conforme o peso dela. Copas antigas só têm a chance única. */
+  App.chanceDa = function (cup, br, m) {
+    var c = cup.chaos, k = B.matchKind(br, m), v = k === 'gf' ? c.chanceGF : k === 'final' ? c.chanceFinal : c.chance;
+    return v != null ? v : c.chance;
+  };
+
   /* O palco fica aberto durante a partida inteira: mostra os dois, a carta do caos e é nele que se marca o vencedor.
    * Carta: no modo manual há o botão de puxar; nos modos "toda partida" e "por chance" ela sai sozinha (a chance é
    * sorteada uma vez só por partida, para reabrir o palco não virar nova tentativa). Depois de sair, a carta fica
@@ -600,7 +615,7 @@
       if (cup.chaos.mode === 'stage') sai = true;
       else if (cup.chaos.mode === 'chance' && tentou.indexOf(m.id) < 0) {
         tentou.push(m.id); App.save();
-        sai = Math.random() * 100 < cup.chaos.chance;
+        sai = Math.random() * 100 < App.chanceDa(cup, t.bracket, m);
       }
       if (sai) setTimeout(function () { if (el.isConnected) App.drawCard(ctx); }, 1900);
     }

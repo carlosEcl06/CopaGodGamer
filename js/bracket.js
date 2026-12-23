@@ -196,11 +196,46 @@
     return d;
   }
 
+  /* Ordem sugerida de jogo: sempre que houver partida da repescagem com os dois lados definidos, ela vem antes da
+   * chave superior (o melhor fica para o fim); depois a disputa de 3º e por último a grande final (na simples, a final).
+   * Simula a chave sendo jogada nessa ordem: a cada passo escolhe, entre as partidas cujas origens já foram
+   * jogadas, a de maior prioridade. */
+  var PRIO = { L: 0, W: 1, '3P': 2, GF: 3 };
+  function grupo(t, m) { return t.format === 'single' && m.b === 'W' && m.r === t.rounds ? PRIO.GF : PRIO[m.b]; }   // a final da simples fica depois da disputa de 3º
+  function origens(m) {
+    var o = [];
+    [m.s1, m.s2].forEach(function (s) { var x = s && (s.win || s.lose); if (x) o.push(x); });
+    if (m.b === 'GF' && m.r === 2) o.push('GF1-0');
+    return o;
+  }
   function playOrder(t) {
-    var d = depths(t), rank = { W: 0, L: 1, '3P': 2, GF: 3 };
-    return t.matches.slice().sort(function (a, b) {
-      return (d[a.id] - d[b.id]) || (rank[a.b] - rank[b.b]) || (a.r - b.r) || (a.i - b.i);
-    });
+    var feito = {}, resta = t.matches.slice(), out = [];
+    while (resta.length) {
+      var prontas = resta.filter(function (m) { return origens(m).every(function (id) { return feito[id]; }); });
+      if (!prontas.length) prontas = resta;   // não acontece numa chave bem formada; evita laço infinito
+      var m = prontas.sort(function (a, b) { return (grupo(t, a) - grupo(t, b)) || (a.r - b.r) || (a.i - b.i); })[0];
+      out.push(m); feito[m.id] = true; resta.splice(resta.indexOf(m), 1);
+    }
+    return out;
+  }
+
+  /* Próxima partida a jogar: entre as prontas, a repescagem tem a vez; depois segue a ordem sugerida. */
+  function nextMatch(t, res) {
+    res = res || resolve(t);
+    var prontas = playOrder(t).filter(function (m) { return res[m.id].state === 'ready'; });
+    return prontas.filter(function (m) { return m.b === 'L'; })[0] || prontas[0] || null;
+  }
+
+  /* Peso da partida para a chance da carta do caos: 'gf' (grande final; na eliminação simples, a final),
+   * 'final' (finais da superior e da repescagem, na dupla) ou 'comum' (o resto, inclusive a disputa de 3º). */
+  function matchKind(t, m) {
+    if (m.b === 'GF') return 'gf';
+    if (m.b === 'W' && m.r === t.rounds) return t.format === 'single' ? 'gf' : 'final';
+    if (m.b === 'L') {
+      var ult = Math.max.apply(null, t.matches.filter(function (x) { return x.b === 'L'; }).map(function (x) { return x.r; }));
+      if (m.r === ult) return 'final';
+    }
+    return 'comum';
   }
 
   function champion(t, res) {
@@ -315,7 +350,7 @@
   root.Bracket = {
     BYE: BYE, nextPow2: nextPow2, seedOrder: seedOrder, slotsFromSeeds: slotsFromSeeds, slotsDirect: slotsDirect,
     shuffle: shuffle, build: build, resolve: resolve, downstream: downstream, setResult: setResult,
-    playOrder: playOrder, champion: champion, isFinished: isFinished, placements: placements, wins: wins,
+    playOrder: playOrder, nextMatch: nextMatch, matchKind: matchKind, champion: champion, isFinished: isFinished, placements: placements, wins: wins,
     placementPoints: placementPoints, score: score, linearTable: linearTable, roundName: roundName
   };
 })(typeof window !== 'undefined' ? window : this);

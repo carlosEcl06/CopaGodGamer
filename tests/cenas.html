@@ -370,6 +370,39 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
         document.body.appendChild(Object.assign(document.createElement('pre'), { textContent: (ok ? 'PALCO OK\n' : 'PALCO FALHOU\n') + log.join('\n'),
           style: 'position:fixed;inset:80px 20px auto;z-index:2000;background:' + (ok ? '#063' : '#900') + ';color:#fff;padding:10px;font:14px monospace' }));
       }, 0); }; },
+    // Ajustes da copa no modo "por chance": três chances.
+    copachance: function () { var c = cupBase(8); c.chaos.enabled = true; c.chaos.mode = 'chance'; c.chaos.chance = 30; c.chaos.chanceFinal = 60; c.chaos.chanceGF = 100;
+      location.hash = '#/copa/editar'; },
+    // Chance por tipo de partida e próxima partida com a repescagem primeiro.
+    chancelogica: function () { var c = cupBase(8); var t = tour(c, 'g2', 0); location.hash = '#/copa';
+      window.__depois = function () { setTimeout(function () {
+        var log = [], ok = true;
+        function assert(x, msg) { log.push((x ? 'ok: ' : 'FALHOU: ') + msg); if (!x) ok = false; }
+        t.bracket = B.build(B.slotsDirect(c.participantIds.slice()), { format: 'double', reset: true }); t.status = 'running';
+        var br = t.bracket, by = function (id) { return br.matches.find(function (m) { return m.id === id; }); };
+        c.chaos = { enabled: true, mode: 'chance', chance: 10, chanceFinal: 40, chanceGF: 90, noRepeat: true };
+        assert(App.chanceDa(c, br, by('W1-0')) === 10 && App.chanceDa(c, br, by('L2-0')) === 10, 'partidas comuns usam a chance comum');
+        assert(App.chanceDa(c, br, by('W3-0')) === 40, 'final da superior usa a chance das finais');
+        assert(App.chanceDa(c, br, by('L4-0')) === 40, 'final da repescagem usa a chance das finais');
+        assert(App.chanceDa(c, br, by('GF1-0')) === 90 && App.chanceDa(c, br, by('GF2-0')) === 90, 'grande final (e reset) usa a chance da grande final');
+        var s1 = B.build(B.slotsDirect(c.participantIds.slice()), { format: 'single', thirdPlace: true });
+        var fin = s1.matches.find(function (m) { return m.b === 'W' && m.r === s1.rounds; }), tp = s1.matches.find(function (m) { return m.b === '3P'; });
+        assert(App.chanceDa(c, s1, fin) === 90 && App.chanceDa(c, s1, tp) === 10, 'simples: final = grande final, 3º = comum');
+        c.chaos = { enabled: true, mode: 'chance', chance: 25, noRepeat: true };
+        assert(App.chanceDa(c, br, by('GF1-0')) === 25 && App.chanceDa(c, br, by('W3-0')) === 25, 'copa antiga (chance única) vale para tudo');
+        c.chaos = { enabled: true, mode: 'chance', chance: 50, chanceFinal: 0, chanceGF: 0, noRepeat: true };
+        assert(App.chanceDa(c, br, by('GF1-0')) === 0, '0% é respeitado (não cai na chance comum)');
+        // próxima partida: repescagem primeiro
+        var p = c.participantIds;
+        B.setResult(br, 'W1-0', p[0]); B.setResult(br, 'W1-1', p[2]);
+        assert(B.nextMatch(br).id === 'L1-0', 'repescagem pronta vem antes do resto da superior');
+        location.hash = '#/torneio/' + t.id; App.render();
+        var bar = document.querySelector('.badge.gold');
+        assert(bar && /repescagem/i.test(bar.textContent), 'barra "Próxima" aponta a repescagem (' + (bar && bar.textContent) + ')');
+        relatar((ok ? 'CHANCE OK' : 'CHANCE FALHOU') + '\n' + log.join('\n'));
+        document.body.appendChild(Object.assign(document.createElement('pre'), { textContent: (ok ? 'CHANCE OK\n' : 'CHANCE FALHOU\n') + log.join('\n'),
+          style: 'position:fixed;inset:80px 20px auto;z-index:2000;background:' + (ok ? '#063' : '#900') + ';color:#fff;padding:10px;font:14px monospace' }));
+      }, 0); }; },
     // ---- cartas do caos (versão 2 do baralho) ----
     // Revela uma carta escolhida pelo nome numa partida pronta, sem a animação de virar (para a captura sair estável).
     // Monta a entrada à mão e abre "ver a carta" da partida.

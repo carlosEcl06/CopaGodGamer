@@ -40,7 +40,8 @@ ou em outro PC.
   - quantos minitorneios, quais guerreiros e quais jogos entram na roleta (com ou sem repetição);
   - tabela de pontos por colocação, com predefinições ou totalmente editável;
   - bônus por vitória e regra de empate;
-  - modo das cartas do caos: manual, toda partida, ou com chance em %.
+  - modo das cartas do caos: manual, toda partida, ou por chance, com uma % para partidas comuns, outra para as finais
+    da superior e da repescagem e outra para a grande final (na eliminação simples, a final conta como grande final).
 - **Roda do Destino:** roleta animada com as capas, que sorteia o jogo do próximo minitorneio. Dá para girar de novo
   ou escolher na mão.
 - **Chaveamento:**
@@ -53,6 +54,8 @@ ou em outro PC.
   - clique em quem venceu, com placar opcional;
   - ↺ desfaz um resultado (e o que dependia dele);
   - ordem de jogo sugerida, com destaque para a próxima partida.
+- **Ordem das partidas:** sempre que houver uma partida da repescagem com os dois lados definidos, ela é a próxima,
+  antes de voltar à chave superior: o melhor fica para o fim. Depois vêm a disputa de 3º e a grande final.
 - **Palco VS:** tela cheia de "fulano VS ciclano" para a TV, aberta pela barra da próxima partida. Ela fica na tela
   a partida inteira: mostra a carta do caos (botão de puxar só no modo manual; nos modos "toda partida" e "por chance"
   ela sai sozinha, e a chance é sorteada uma vez por partida) e é nela que se marca o vencedor, com placar opcional.
@@ -119,6 +122,7 @@ Testes:
   - `sh tests/shot.sh <cenas>` captura as cenas com o Firefox headless em `tests/_capturas/`.
 - `tests/cenas.html?cena=cartaslogica`: regras das cartas: baralho, migração do baralho antigo, 1º minitorneio, uma
   carta por partida e os pontos de Profecia, Pacto Sombrio e Ira dos Deuses (inclusive desfazendo resultados).
+- `tests/cenas.html?cena=chancelogica`: chance por tipo de partida e repescagem primeiro na próxima partida.
 - `tests/cenas.html?cena=palcologica`: chave sem botões, carta conforme o modo, vencedor marcado no palco.
 - `sh tests/auditar-rolagem.sh [cenas]`: abre as cenas com as animações ligadas, avança cada efeito (tremor, carta
   virando, título da roleta, coroa, entradas) quadro a quadro e falha se algum fizer uma barra de rolagem piscar.
