@@ -252,6 +252,27 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       assert(Math.abs(sumCards - sumEsperado) < 0.01 && sumEsperado !== 0, 'ranking soma os pontos das cartas do minitorneio encerrado (' + sumEsperado + ')');
       assert(App.standings(cup).some(function (r) { return r.cards; }), 'ranking mostra a coluna de cartas');
 
+      // repetição de cartas: livre, por minitorneio ou na copa toda
+      var kR = copaCom(cup.participantIds.slice(0, 8)), cupR = kR.cup, ta = kR.t;
+      var tb = { id: 'tb', gameId: 'g1', status: 'running', format: 'single', slots: ta.slots, chaos: [], result: null, bracket: B.build(ta.slots, { format: 'single', thirdPlace: false }) };
+      cupR.tournaments = [ta, tb];
+      var ativas = S.cards.filter(function (c) { return c.active !== false; }), sobra = ativas[0], sobra2 = ativas[1];
+      function usar(tx, cs) { tx.chaos = cs.map(function (c, k) { return { id: 'u' + k, matchId: 'm' + k, cardId: c.id, at: 0 }; }); }
+      function amostra(modo, tx, n) { cupR.chaos = { enabled: true, mode: 'manual', repeticao: modo }; var v = {}; for (var k = 0; k < n; k++) v[App.sortearPara({ cup: cupR, tour: tx }).id] = 1; return v; }
+      usar(ta, ativas.filter(function (c) { return c !== sobra; })); usar(tb, []);
+      var vc = amostra('copa', tb, 60);
+      assert(Object.keys(vc).length === 1 && vc[sobra.id], 'na copa toda: só sai a carta que nenhum minitorneio usou');
+      var vm = amostra('mini', tb, 200);
+      assert(Object.keys(vm).length > 5, 'por minitorneio: o baralho volta inteiro no minitorneio seguinte (' + Object.keys(vm).length + ' cartas diferentes)');
+      usar(tb, ativas.filter(function (c) { return c !== sobra2; }));
+      var vm2 = amostra('mini', tb, 60);
+      assert(Object.keys(vm2).length === 1 && vm2[sobra2.id], 'por minitorneio: dentro dele não repete');
+      var vl = amostra('livre', tb, 200);
+      assert(Object.keys(vl).length > 5, 'pode repetir sempre: sai qualquer carta');
+      usar(tb, ativas);
+      assert(amostra('mini', tb, 20) && App.sortearPara({ cup: cupR, tour: tb }), 'baralho esgotado: volta a repetir em vez de travar');
+      assert(App.repeticao({ chaos: { noRepeat: true } }) === 'copa' && App.repeticao({ chaos: { noRepeat: false } }) === 'livre', 'copas antigas: caixa marcada = copa toda, desmarcada = livre');
+
       // Técnico de Sofá: técnicos sorteados na plateia
       var tec = cartaPorNome('Técnico de Sofá');
       assert(tec.sorteio && tec.sorteio.plateia && tec.sorteio.porJogador && /sorteado na plateia/.test(tec.effect), 'Técnico de Sofá sorteia na plateia, um para cada jogador');
@@ -315,7 +336,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       participantIds: s.participants.map(function (p) { return p.id; }), gamePoolIds: s.games.map(function (g) { return g.id; }),
       numTournaments: 3, allowRepeatGames: false, defaults: { format: 'double', reset: true, thirdPlace: true },
       scoring: { preset: 'linear', placement: B.linearTable(n), winBonus: 1, tieMode: 'best' },
-      chaos: { enabled: true, mode: 'manual', chance: 50, noRepeat: true }, tournaments: [], adjustments: [], championId: null };
+      chaos: { enabled: true, mode: 'manual', chance: 50, repeticao: 'copa' }, tournaments: [], adjustments: [], championId: null };
     s.cups.push(cup); s.activeCupId = cup.id;
     return cup;
   }

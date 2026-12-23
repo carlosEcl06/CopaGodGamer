@@ -16,7 +16,7 @@
       numTournaments: Math.min(3, Math.max(1, s.games.length)), allowRepeatGames: false,
       defaults: { format: 'double', reset: true, thirdPlace: true },
       scoring: { preset: 'linear', placement: [], winBonus: 1, tieMode: 'best' },
-      chaos: { enabled: true, mode: 'manual', chance: 50, chanceFinal: 50, chanceGF: 50, noRepeat: true },
+      chaos: { enabled: true, mode: 'manual', chance: 50, chanceFinal: 50, chanceGF: 50, repeticao: 'copa' },
       tournaments: [], adjustments: [], championId: null
     };
     if (!d.scoring.placement.length) d.scoring.placement = App.presets.linear.make(d.participantIds.length);
@@ -101,7 +101,8 @@
       h('p.small.muted', 'Na eliminação simples, a final conta como grande final e a disputa de 3º como partida comum. 0% nunca sorteia; 100% sempre.'));
     function verChance() { chanceBox.style.display = chaosMode.value === 'chance' ? '' : 'none'; }
     chaosMode.addEventListener('change', verChance); verChance();
-    var noRep = h('input', { type: 'checkbox', checked: d.chaos.noRepeat });
+    var repet = h('select', Object.keys(App.REPETICAO).map(function (k) { return h('option', { value: k }, App.REPETICAO[k]); }));
+    repet.value = App.repeticao(d);
 
     v.appendChild(h('div.grid.g2',
       h('div.panel', h('h3', 'Identidade'), h('label', 'Nome da copa'), name,
@@ -121,7 +122,8 @@
       h('div.panel', { style: { gridColumn: '1 / -1' } }, h('h3', 'Cartas do caos'),
         h('label.check', chaosOn, 'Usar cartas do caos nesta copa'),
         h('label', 'Quando sortear'), chaosMode, chanceBox,
-        h('label.check', noRep, 'Não repetir carta na mesma copa (até o baralho acabar)'))));
+        h('label', 'Repetição de cartas'), repet,
+        h('p.small.muted', 'Sem repetir, se o baralho acabar as cartas voltam a poder sair.'))));
 
     v.appendChild(h('div.row.end', { style: { marginTop: '20px' } },
       h('button.ghost', { on: { click: function () { history.back(); } } }, 'Voltar'),
@@ -132,7 +134,7 @@
         d.defaults = { format: fmt.value, reset: reset.checked, thirdPlace: third.checked };
         d.scoring.winBonus = Number(winB.value) || 0; d.scoring.tieMode = tie.value;
         function lerPct(x) { var n = Number(x.value); return x.value === '' || isNaN(n) ? 50 : Math.max(0, Math.min(100, Math.round(n))); }
-        d.chaos = { enabled: chaosOn.checked, mode: chaosMode.value, chance: lerPct(chance), chanceFinal: lerPct(chanceFinal), chanceGF: lerPct(chanceGF), noRepeat: noRep.checked };
+        d.chaos = { enabled: chaosOn.checked, mode: chaosMode.value, chance: lerPct(chance), chanceFinal: lerPct(chanceFinal), chanceGF: lerPct(chanceGF), repeticao: repet.value };
         if (d.participantIds.length < 2) { UI.toast('Escolha pelo menos 2 guerreiros.'); Sfx.error(); return; }
         if (!d.gamePoolIds.length) { UI.toast('Coloque pelo menos 1 jogo na roleta.'); Sfx.error(); return; }
         if (!d.allowRepeatGames && d.gamePoolIds.length < d.numTournaments) { UI.toast('Há menos jogos na roleta que minitorneios (ou permita repetir jogos).'); Sfx.error(); return; }

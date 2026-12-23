@@ -84,14 +84,23 @@
     for (var i = 0; i < pool.length; i++) { r -= Number(w[pool[i].rarity] || 1) || 0.0001; if (r <= 0) return pool[i]; }
     return pool[pool.length - 1];
   };
+  /* Repetição de cartas: 'livre' (pode repetir sempre), 'mini' (não repete dentro do minitorneio; o baralho volta
+   * inteiro a cada minitorneio) ou 'copa' (não repete na copa toda). Nos dois últimos, se o baralho acabar, volta a
+   * repetir. Copas antigas só têm a caixa noRepeat: marcada = 'copa', desmarcada = 'livre'. */
+  App.repeticao = function (cup) {
+    var c = cup && cup.chaos; if (!c) return 'livre';
+    return c.repeticao || (c.noRepeat ? 'copa' : 'livre');
+  };
+  App.REPETICAO = { livre: 'Pode repetir sempre', mini: 'Não repetir no mesmo minitorneio (o baralho volta inteiro a cada minitorneio)', copa: 'Não repetir na copa toda' };
   function sortear(ctx, hard, noKinds) {
-    var usadas = [];
-    if (ctx && ctx.cup && ctx.cup.chaos && ctx.cup.chaos.noRepeat) {
-      ctx.cup.tournaments.forEach(function (t) { (t.chaos || []).forEach(function (x) { usadas.push(x.cardId); }); });
-    }
+    var usadas = [], modo = ctx && ctx.cup ? App.repeticao(ctx.cup) : 'livre';
+    var fonte = modo === 'copa' ? ctx.cup.tournaments : modo === 'mini' && ctx.tour ? [ctx.tour] : [];
+    fonte.forEach(function (t) { (t.chaos || []).forEach(function (x) { usadas.push(x.cardId); }); });
     var primeiro = !!(ctx && ctx.cup && ctx.tour && ctx.cup.tournaments.indexOf(ctx.tour) === 0);
     return App.pickCard(usadas, { noFirst: primeiro, hard: hard, noKinds: noKinds });
   }
+  App.sortearPara = function (ctx) { return sortear(ctx, [], null); };   // usado pelos testes
+
   function jogadores(ctx) {
     if (!ctx || !ctx.tour || !ctx.tour.bracket || !ctx.match) return null;
     var o = B.resolve(ctx.tour.bracket)[ctx.match.id];

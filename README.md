@@ -30,7 +30,8 @@ ou em outro PC.
     (Ira dos Deuses), palpites da plateia que valem +1/−1 (Profecia), gira a roleta para jogar a partida em outro jogo
     (Mudança de Arena) ou puxa mais duas cartas e aplica as duas, com a primeira prevalecendo (Caos em Dobro);
   - **um sorteio na hora:** uma lista de itens que o app sorteia ao revelar (o botão proibido, uma letra para cada
-    jogador...);
+    jogador...) ou, com "sortear entre a plateia", quem não joga a partida, sem repetir ninguém (os técnicos do
+    Técnico de Sofá);
   - **"pode sair no 1º minitorneio":** desmarcado nas cartas que dependem do ranking.
 
   Cada partida tem uma carta só (Caos em Dobro traz as duas extras). Os pontos das cartas entram quando o resultado
@@ -43,6 +44,8 @@ ou em outro PC.
   - bônus por vitória e regra de empate;
   - modo das cartas do caos: manual, toda partida, ou por chance, com uma % para partidas comuns, outra para as finais
     da superior e da repescagem e outra para a grande final (na eliminação simples, a final conta como grande final).
+  - repetição de cartas: pode repetir sempre, não repetir no mesmo minitorneio (o baralho volta inteiro a cada
+    minitorneio) ou não repetir na copa toda; sem repetir, se o baralho acabar as cartas voltam a poder sair.
 - **Roda do Destino:** roleta animada com as capas, que sorteia o jogo do próximo minitorneio. Dá para girar de novo
   ou escolher na mão.
 - **Chaveamento:**
