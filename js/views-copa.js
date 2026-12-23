@@ -492,7 +492,7 @@
           if (pw && pl && pw.pos - pl.pos >= 3) setTimeout(function () { UI.toast('🦓 ZEBRA! ' + App.pname(pid) + ' (' + pw.pos + 'º) derrubou ' + App.pname(loser) + ' (' + pl.pos + 'º)!', 4000); Sfx.chord(110, 0.6); }, 400);
         }
         if (m.b === 'L' && br.format === 'double') {
-          var lost = br.matches.filter(function (x) { var r = B.resolve(br)[x.id]; return r.state === 'done' && r.loser === loser; }).length;
+          var rr = B.resolve(br), lost = br.matches.filter(function (x) { return rr[x.id].state === 'done' && rr[x.id].loser === loser; }).length;
           if (lost >= 2) setTimeout(function () { UI.toast('💀 ' + App.pname(loser) + ' está fora do torneio.', 3000); }, 700);
         }
       }
