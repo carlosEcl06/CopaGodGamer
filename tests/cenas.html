@@ -347,7 +347,10 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
               cupT.participantIds.indexOf(sx[0].pid) >= 0 && sx[0].item === App.pname(sx[0].pid))) throw new Error('falhou: sorteio de técnicos ' + JSON.stringify(sx));
       }
       log.push('ok: 30 sorteios: dois técnicos diferentes, da plateia da copa, nenhum é jogador da partida');
-      assert(/: /.test(App.chaosText(a.e)) && App.chaosText(a.e).indexOf(App.pname(sx[0].pid)) >= 0, 'diário mostra jogador e técnico');
+      var dT = App.chaosText(a.e), dN = dT.replace(/\u00a0/g, ' ');
+      assert(/: /.test(dN) && dN.indexOf(App.pname(sx[0].pid)) >= 0, 'diário mostra jogador e técnico');
+      var parT = App.pname(a.o.p1) + ': ' + sx[0].item;
+      assert(dT.indexOf(parT.replace(/ /g, '\u00a0')) >= 0, 'diário: jogador e técnico não se separam na quebra de linha');
       var k3 = copaCom(ids8.slice(0, 3)), a3 = tecnicoEm(k3.cup, k3.t); sortearAgora(); fecharJanelas();
       assert(a3.e.sorteio.length === 1 && [a3.o.p1, a3.o.p2].indexOf(a3.e.sorteio[0].pid) < 0, 'plateia de 1: só o primeiro jogador ganha técnico');
       var k2 = copaCom(ids8.slice(0, 2)); tecnicoEm(k2.cup, k2.t);
@@ -387,6 +390,11 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       kT.t.chaos.push({ id: 'kT', matchId: mT.id, cardId: tec.id, name: tec.name, emoji: tec.emoji, especial: '', at: 0 });
       App.showChaos({ cup: kT.cup, tour: kT.t, match: mT }); sortearAgora();
       assert(!/Rerrolar/.test(document.querySelector('.modal').textContent), 'carta sem a opção não mostra rerrolar');
+      // layout: um par por linha, e o par nunca se parte
+      var pares = [].slice.call(document.querySelectorAll('.modal .sorteado .par'));
+      assert(pares.length === 2 && pares[0].getBoundingClientRect().top < pares[1].getBoundingClientRect().top - 5, 'técnicos: cada jogador numa linha');
+      var lh = parseFloat(getComputedStyle(pares[0]).lineHeight) || 60;
+      assert(pares.every(function (p) { return p.getClientRects().length === 1 && p.getBoundingClientRect().height < lh * 1.5; }), 'técnicos: jogador e técnico na mesma linha');
       fecharJanelas();
       document.getElementById('erros').insertAdjacentHTML('beforebegin', '<div id="e2e" style="position:fixed;top:80px;left:20px;right:20px;z-index:99998;background:#063;color:#fff;font:14px monospace;white-space:pre-wrap;padding:10px">CARTAS OK\n' + log.join('\n') + '</div>');
       relatar('CARTAS OK (' + log.length + ' verificações)');
@@ -575,6 +583,21 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
         history.replaceState(null, '', '#/telao'); App.render();
         if (!__erros.length) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;bottom:10px;left:10px;z-index:2000;background:#063;color:#fff;padding:8px;font:14px monospace">TELÃO CALADO OK</div>');
       }, 0); }; },
+    tecnico2: function () { cartaNaPartida('Técnico de Sofá', function (e, o) { e.sorteio = [{ item: 'Valquíria', quem: o.p1, pid: 'p1' }, { item: 'Morgana', quem: o.p2, pid: 'p3' }]; }); },
+    sopa: function () { cartaNaPartida('Sopa de Letrinhas', function (e, o) { e.sorteio = [{ item: 'K', quem: o.p1 }, { item: 'M', quem: o.p2 }]; }); },
+    tecnicolongo: function () { cartaNaPartida('Técnico de Sofá', function (e, o) {
+      Store.state.participants.forEach(function (p) { if (p.id === o.p1) p.name = 'Bartholomew Fireheart'; if (p.id === 'p3') p.name = 'Gwendolyn Stormborn'; });
+      e.sorteio = [{ item: 'Gwendolyn Stormborn', quem: o.p1, pid: 'p3' }, { item: 'Valquíria', quem: o.p2, pid: 'p1' }]; });
+      var abrir = window.__depois;
+      window.__depois = function () { abrir(); requestAnimationFrame(function () { requestAnimationFrame(function () {
+        var w = document.querySelector('.modal .caos-lado') || document.querySelector('.modal .sorteio'), pares = [].slice.call(document.querySelectorAll('.modal .sorteado .par'));
+        var cc = document.querySelector('.modal .flip-wrap, .modal .ccard').getBoundingClientRect(), lado = cc.bottom <= w.getBoundingClientRect().top + 1;
+        var wr = w.getBoundingClientRect(), ok = pares.length === 2 && pares.every(function (p) {
+          var r = p.getBoundingClientRect();
+          return p.getClientRects().length === 1 && r.left >= Math.max(0, wr.left) - 1 && r.right <= Math.min(innerWidth, wr.right) + 1 && (lado || r.left >= cc.right - 1); });
+        if (!ok) { __erros.push('nome comprido: o par vaza ou se parte'); show(); }
+        else document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;bottom:10px;left:10px;z-index:3000;background:#063;color:#fff;padding:8px;font:14px monospace">NOME LONGO OK</div>');
+      }); }); }; },
     // ---- cartas do caos (versão 2 do baralho) ----
     // Revela uma carta escolhida pelo nome numa partida pronta, sem a animação de virar (para a captura sair estável).
     // Monta a entrada à mão e abre "ver a carta" da partida.

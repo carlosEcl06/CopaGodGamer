@@ -56,7 +56,9 @@
   App.chaosText = function (x) {
     var c = App.cardOf(x), s = (c.emoji || '🎴') + ' ' + c.name, g = x.gameId && App.g(x.gameId);
     if (g) s += ' → ' + g.name;
-    if (x.sorteio && x.sorteio.length) s += ': ' + x.sorteio.map(function (r) { return r.quem ? App.pname(r.quem) + (r.pid ? ': ' : ' ') + r.item : r.item; }).join(', ');
+    if (x.sorteio && x.sorteio.length) s += ': ' + x.sorteio.map(function (r) {   // espaço que não quebra: "jogador: técnico" fica na mesma linha
+      return (r.quem ? App.pname(r.quem) + (r.pid ? ': ' : ' ') + r.item : r.item).replace(/ /g, '\u00a0');
+    }).join(', ');
     if (x.palpites) { var n = Object.keys(x.palpites).length; if (n) s += ' (' + n + (n > 1 ? ' palpites)' : ' palpite)'); }
     var ac = x.acusados ? Object.keys(x.acusados).filter(function (k) { return x.acusados[k]; }) : [];
     if (ac.length) s += ' (🚨 ' + ac.map(App.pname).join(', ') + ')';
@@ -279,8 +281,16 @@
     var qtd = Math.min(max, porJ ? 2 : Math.max(1, Math.min(itens.length, Number(sd.qtd) || 1)));
     var quem = porJ ? (o ? [o.p1, o.p2] : [null, null]) : [];
     var grande = !porJ && qtd === 1 ? '.grande' : '';   // um item só (o botão proibido): bem grande
-    function texto(rs) {
-      return rs.map(function (r, i) { return porJ ? (r.quem ? App.pname(r.quem) : 'Jogador ' + (i + 1)) + ': ' + r.item : r.item; }).join('  ·  ');
+    /* Resultado na tela: um para cada jogador vira uma linha por jogador ("jogador: sorteado"); vários itens ficam lado a
+     * lado e só quebram entre um item e outro, nunca no meio de um par. */
+    function linhas(rs) {
+      var partes = rs.map(function (r, i) {
+        return h('span.par', porJ ? (r.quem ? App.pname(r.quem) : 'Jogador ' + (i + 1)) + ': ' + r.item : r.item);
+      });
+      if (porJ) return partes.map(function (p) { return h('div', p); });
+      var out = [];
+      partes.forEach(function (p, i) { if (i) out.push(h('span.sep', ' · ')); out.push(p); });
+      return out;
     }
     function escolher() {
       var todos = itens.map(function (x, k) { return k; }), fora = e.rejeitados || [];
@@ -297,7 +307,7 @@
     function desenhar() {
       UI.clear(wrap);
       if (e.sorteio) {
-        wrap.appendChild(h('div.sorteado.flame-text' + grande, texto(e.sorteio)));
+        caber(wrap.appendChild(h('div.sorteado.flame-text' + grande, linhas(e.sorteio))));
         if (sd.rerrolar) wrap.appendChild(h('button.ghost.rerrolar', { type: 'button', title: 'Não serve? (não tem efeito no jogo, não existe, é ruim demais...) Sorteia outro.', on: { click: function () {
           e.rejeitados = (e.rejeitados || []).concat(e.sorteio.map(function (r) { return r.item; }));
           e.sorteio = null; App.save(); rodar();
@@ -309,11 +319,17 @@
       if (porJ && qtd < 2) wrap.appendChild(h('p.small.muted', 'Só há uma pessoa na plateia: ela fica com o primeiro jogador.'));
       wrap.appendChild(h('button.gold', { type: 'button', on: { click: rodar } }, '🎲 Sortear' + (porJ ? ' (um para cada)' : qtd > 1 ? ' ' + qtd : '')));
     }
+    /* Nome comprido: em vez de partir o par (ou vazar por cima da carta), a letra diminui até caber. */
+    function caber(el) {
+      if (!el.isConnected) { requestAnimationFrame(function () { if (el.isConnected) caber(el); }); return; }
+      var t = parseFloat(getComputedStyle(el).fontSize), n = 0;
+      while (el.scrollWidth > el.clientWidth + 1 && t > 16 && n++ < 40) { t *= .92; el.style.fontSize = t + 'px'; }
+    }
     function rodar() {
       var vis = h('div.sorteado.rolando' + grande, '…'), n = 0;
       UI.clear(wrap).appendChild(vis);
       var timer = setInterval(function () {
-        vis.textContent = texto(escolher()); Sfx.tick(900 + Math.random() * 300);
+        UI.clear(vis); vis.style.fontSize = ''; linhas(escolher()).forEach(function (x) { vis.appendChild(x); }); caber(vis); Sfx.tick(900 + Math.random() * 300);
         if (++n < 12) return;
         clearInterval(timer);
         e.sorteio = escolher(); App.save(); desenhar(); Sfx.boom(); Fx.burstAt(wrap, { count: 60, power: 7, hue: 40 });
