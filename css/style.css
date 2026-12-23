@@ -270,7 +270,7 @@ input[type=checkbox] { accent-color: var(--ember); width: 18px; height: 18px; ve
 
 /* ---------- campeão ---------- */
 .champion { text-align: center; }
-.champion .crown { font-size: min(90px, 9vh); animation: float 2.4s ease-in-out infinite; }
+.champion .crown { display: inline-block; font-size: min(90px, 9vh); animation: float 2.4s ease-in-out infinite; }
 @keyframes float { 50% { transform: translateY(-12px) rotate(4deg); } }
 .champion .cname { font-family: var(--font-title); font-size: clamp(48px, min(9vw, 11vh), 120px); line-height: 1; }
 .champion .ctitle { font-family: var(--font-metal); font-size: clamp(28px, 4vw, 48px); letter-spacing: .1em; }
