@@ -61,6 +61,8 @@ ou em outro PC.
   - confronto direto entre todos e as maiores rivalidades;
   - recordes ("Rei da repescagem", "Rei das finais"...);
   - perfil de cada guerreiro com carrasco, freguês e jogo forte.
+- **Várias janelas:** dá para deixar o app aberto em duas janelas (uma na TV, outra no notebook). O que muda numa aparece
+  na outra, sem uma sobrescrever a outra.
 - **Clima:** brasas no fundo, explosões de fogo, sons sintetizados na hora (acordes distorcidos, explosões, roleta)
   e tela cheia (⛶). Em *Ajustes* dá para reduzir as animações e regular o volume.
 
@@ -96,5 +98,7 @@ Testes:
   - `cena=e2e` faz um teste de ponta a ponta pela interface: cria a copa no formulário, clica os vencedores de dois
     minitorneios até o fim e desfaz resultados.
   - `sh tests/shot.sh <cenas>` captura as cenas com o Firefox headless em `tests/_capturas/`.
+- `tests/abas.html` (servido por `python3 tests/servidor.py . 8644`): confere que duas janelas abertas ao mesmo tempo
+  ficam sincronizadas, sem uma apagar o que a outra fez.
 
 Fontes (licença SIL OFL, textos em `assets/fonts/`): Pirata One, Cinzel, Metal Mania e Barlow Condensed.

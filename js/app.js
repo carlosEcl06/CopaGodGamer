@@ -245,6 +245,7 @@
       addEventListener('hashchange', render);
       render();
     });
-    addEventListener('beforeunload', function () { Store.flush(); });
+    addEventListener('beforeunload', function () { Store.flushPending(); });   // só se houver mudança ainda não gravada
+    Store.onRemote(function () { applySettings(); render(); UI.toast('Atualizado com o que foi feito em outra janela.'); });
   };
 })(window);

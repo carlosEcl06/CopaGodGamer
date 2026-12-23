@@ -73,6 +73,16 @@
     }).then(function (s) { state = migrate(s || defaults()); return state; });
   }
 
+  /* Várias abas/janelas abertas ao mesmo tempo: cada gravação avisa as outras, que recarregam o estado. Sem isso, a
+     aba mais antiga sobrescreveria o que foi feito na outra. */
+  var TAB = uid('tab'), chan = null, remoteCbs = [];
+  try { chan = root.BroadcastChannel ? new BroadcastChannel('copa-god-gamer') : null; } catch (e) { chan = null; }
+  if (chan) chan.onmessage = function (ev) {
+    if (!ev.data || ev.data.from === TAB || ev.data.type !== 'saved') return;
+    clearTimeout(saveTimer); saveTimer = null;        // a versão da outra aba é a mais nova
+    load().then(function () { remoteCbs.forEach(function (f) { try { f(state); } catch (e) { console.error(e); } }); });
+  };
+
   function writeNow() {
     var snap = JSON.parse(JSON.stringify(state));
     return open().then(function (db) {
@@ -83,12 +93,12 @@
       });
     }).catch(function () {
       try { localStorage.setItem(LS, JSON.stringify(snap)); } catch (e) { console.error('não consegui salvar', e); }
-    });
+    }).then(function () { if (chan) try { chan.postMessage({ type: 'saved', from: TAB }); } catch (e) { /* nada */ } });
   }
 
   function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(writeNow, 250);
+    saveTimer = setTimeout(function () { saveTimer = null; writeNow(); }, 250);
     listeners.forEach(function (f) { try { f(state); } catch (e) { console.error(e); } });
   }
 
@@ -129,6 +139,8 @@
   root.Store = {
     get state() { return state; }, uid: uid, load: load, save: save, flush: writeNow, exportJSON: exportJSON,
     importJSON: importJSON, reset: reset, imageFromFile: imageFromFile, onChange: function (f) { listeners.push(f); },
+    onRemote: function (f) { remoteCbs.push(f); },
+    flushPending: function () { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; return writeNow(); } },
     defaults: defaults
   };
 })(window);

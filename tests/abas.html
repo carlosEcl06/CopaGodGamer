@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Teste: duas abas sincronizadas</title>
+<style>body { background: #111; color: #eee; font: 18px monospace; } iframe { width: 48%; height: 300px; border: 1px solid #444; }
+#r { padding: 12px; font-size: 26px; } .ok { background: #063; } .ruim { background: #b00; }</style></head>
+<body>
+<div id="r">rodando…</div>
+<iframe id="a" src="../index.html"></iframe><iframe id="b" src="../index.html"></iframe>
+<!-- só para segurar o evento "load" (e a captura) até o teste terminar; precisa do servidor de testes -->
+<img src="/lento?ms=3500" style="display:none" alt="">
+<script>
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function teste() {
+    var A = document.getElementById('a').contentWindow, B = document.getElementById('b').contentWindow;
+    for (var i = 0; i < 40 && !(A.Store && B.Store && A.document.querySelector('nav.main') && B.document.querySelector('nav.main')); i++) await sleep(50);
+    A.Store.state.participants.push({ id: 'pteste', name: 'Teste de Aba', nick: '', photo: null, color: '#f00' });
+    A.Store.save();
+    for (i = 0; i < 40 && !B.Store.state.participants.some(function (p) { return p.id === 'pteste'; }); i++) await sleep(50);
+    var ok1 = B.Store.state.participants.some(function (p) { return p.id === 'pteste'; });
+    // e no sentido contrário: B apaga, A tem que ver
+    B.Store.state.participants = B.Store.state.participants.filter(function (p) { return p.id !== 'pteste'; }); B.Store.save();
+    for (i = 0; i < 40 && A.Store.state.participants.some(function (p) { return p.id === 'pteste'; }); i++) await sleep(50);
+    var ok2 = !A.Store.state.participants.some(function (p) { return p.id === 'pteste'; });
+    var r = document.getElementById('r');
+    r.textContent = (ok1 && ok2 ? 'ABAS OK' : 'ABAS FALHOU') + ' · A→B: ' + ok1 + ' · B→A: ' + ok2;
+    r.className = ok1 && ok2 ? 'ok' : 'ruim';
+  }
+  addEventListener('DOMContentLoaded', function () { setTimeout(function () { teste().catch(function (e) { document.getElementById('r').textContent = 'ERRO ' + e; }); }, 300); });
+</script>
+</body></html>
