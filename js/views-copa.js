@@ -726,7 +726,8 @@
       h('div.cname.flame-text.flame-anim', App.pname(champ.id)),
       h('p', cup.name + ' · ' + UI.fmt(champ.total) + ' pontos · ' + champ.titles + ' minitorneio(s) vencido(s)'),
       podium,
-      h('div.row', { style: { justifyContent: 'center', marginTop: '20px' } }, h('button.fire', { on: { click: function () { m.close(); } } }, 'Glória eterna! 🤘'))), { bare: true });
+      h('div.row', { style: { justifyContent: 'center', marginTop: '20px' } }, h('button.ghost', { title: 'Guarda um arquivo com tudo, para nunca perder esta copa', on: { click: function () { App.backup(); UI.toast('Backup salvo na pasta de downloads.'); } } }, '⬇ Guardar backup'),
+        h('button.fire', { on: { click: function () { m.close(); } } }, 'Glória eterna! 🤘'))), { bare: true });
     Sfx.victory(); setTimeout(Sfx.riff, 2600); Fx.flameWall(3000); Fx.goldRain(6000); setTimeout(function () { Fx.shake(); }, 1500);
   };
 

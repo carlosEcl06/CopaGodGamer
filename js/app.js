@@ -29,6 +29,11 @@
     dobro: { name: 'Dobro no topo (2N, …)', make: function (n) { return B.linearTable(n).map(function (x, i) { return i === 0 ? x * 2 : x; }); } }
   };
 
+  App.backup = function () {
+    Store.state.settings.lastBackup = Date.now(); Store.save();
+    UI.download('copa-god-gamer-' + new Date().toISOString().slice(0, 10) + '.json', Store.exportJSON());
+  };
+
   /* Ranking da copa até (e incluindo) o torneio de índice `upto` (todos, se omitido). */
   App.standings = function (cup, upto) {
     var rows = {};
@@ -182,8 +187,9 @@
       h('div.panel',
         h('h3', 'Backup'),
         h('p.small.muted', 'Tudo fica salvo neste navegador. Exporte um arquivo para guardar ou levar para outro PC (vai com as fotos).'),
+        h('p.small', s.settings.lastBackup ? 'Último backup: ' + new Date(s.settings.lastBackup).toLocaleString('pt-BR') : '⚠ Nenhum backup exportado ainda.'),
         h('div.row',
-          h('button.gold', { on: { click: function () { UI.download('copa-god-gamer-' + new Date().toISOString().slice(0, 10) + '.json', Store.exportJSON()); } } }, '⬇ Exportar'),
+          h('button.gold', { on: { click: function () { App.backup(); App.render(); } } }, '⬇ Exportar'),
           h('button', { on: { click: importFile } }, '⬆ Importar'))),
       h('div.panel',
         h('h3', 'Zona de perigo'),

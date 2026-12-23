@@ -116,7 +116,7 @@
     v.appendChild(h('div.row.between',
       h('div', h('h1.flame-text', 'Cartas do Caos'), h('p.sub', 'Efeitos que bagunçam as partidas. Crie as suas, com imagem e raridade.')),
       h('div.row',
-        h('button.gold', { on: { click: function () { App.drawCard(null); } } }, '🎴 Sortear uma (teste)'),
+        h('button.gold', { on: { click: function () { App.drawCard(null); } } }, '🎴 Sortear carta'),
         h('button.fire', { on: { click: function () { editCard(null); } } }, '+ Nova carta'))));
     var on = s.cards.filter(function (c) { return c.active !== false; }).length;
     v.appendChild(h('p.muted', on + ' de ' + s.cards.length + ' cartas ativas no baralho. Clique numa carta para editar.'));
