@@ -90,14 +90,14 @@
       rec('🏆 Rei das finais', function (x) { return x.finals; }, function (x) { return x.finals + (x.finals > 1 ? ' finais vencidas' : ' final vencida'); })));
 
     // cartas do caos mais sorteadas
-    var cc = {}, totalC = 0;
-    s.cups.forEach(function (c) { (c.tournaments || []).forEach(function (t) { (t.chaos || []).forEach(function (x) { cc[x.cardId] = (cc[x.cardId] || 0) + 1; totalC++; }); }); });
-    var topC = Object.keys(cc).filter(App.card).sort(function (a, b) { return cc[b] - cc[a]; }).slice(0, 6);
+    var cc = {}, totalC = 0, retrato = {};
+    s.cups.forEach(function (c) { (c.tournaments || []).forEach(function (t) { (t.chaos || []).forEach(function (x) { cc[x.cardId] = (cc[x.cardId] || 0) + 1; totalC++; retrato[x.cardId] = x; }); }); });
+    var topC = Object.keys(cc).sort(function (a, b) { return cc[b] - cc[a]; }).slice(0, 6);
     if (topC.length) {
       v.appendChild(h('div', { style: { height: '18px' } }));
       v.appendChild(h('div.panel', h('h3', '🎴 Cartas do caos mais sorteadas (' + totalC + ' no total)'),
         h('div.row', { style: { flexWrap: 'wrap', gap: '14px', alignItems: 'flex-start' } }, topC.map(function (id) {
-          return h('div.center', { style: { width: '150px' } }, h('div', { style: { transform: 'scale(.62)', transformOrigin: 'top center', height: '150px' } }, App.cardEl(App.card(id))),
+          return h('div.center', { style: { width: '150px' } }, h('div', { style: { transform: 'scale(.62)', transformOrigin: 'top center', height: '150px' } }, App.cardEl(App.cardOf(retrato[id]))),
             h('b', cc[id] + '×'));
         }))));
     }
@@ -212,7 +212,7 @@
     var anyLive = live && Object.keys(live.pts).length;
     var right = h('div.tv-rank', h('h2', { style: { marginTop: 0 } }, '🏆 Ranking'), done || anyLive ? st.map(function (r) {
       return h('div.rank-row.p' + r.pos, h('div.pos', r.pos + 'º'), UI.avatar(App.p(r.id)), h('div.who', h('div.name', App.pname(r.id))),
-        h('div.delta.up', live && live.pts[r.id] ? '⚡ +' + UI.fmt(live.pts[r.id]) : ''), h('div.total.flame-text', UI.fmt(r.total)));
+        h('div.delta.up', live && live.pts[r.id] ? '⚡ ' + (live.pts[r.id] > 0 ? '+' : '') + UI.fmt(live.pts[r.id]) : ''), h('div.total.flame-text', UI.fmt(r.total)));
     }) : h('div.empty', 'Ninguém pontuou ainda.'), anyLive ? h('p.small.muted', '⚡ vitórias já garantidas no minitorneio atual') : null);
     v.appendChild(h('div.tv', exit,
       h('div.tv-head', h('h1.flame-text.flame-anim', cup.name),

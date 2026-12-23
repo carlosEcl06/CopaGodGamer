@@ -118,10 +118,12 @@
   var RAR = { comum: 'Comum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária' };
   App.RAR = RAR;
   App.cardEl = function (c, big) {
-    return h('div.ccard.r-' + (c.rarity || 'comum') + (big ? '.big' : '') + (c.active === false ? '.off' : ''),
+    var longo = (c.effect || '').length > 105 || App.cardTags(c).length > 1;
+    return h('div.ccard.r-' + (c.rarity || 'comum') + (big ? '.big' : '') + (c.active === false ? '.off' : '') + (longo ? '.longo' : ''),
       h('div.art', c.image ? h('img', { src: c.image, alt: '' }) : (c.emoji || '🔥')),
       h('div.cname', c.name),
       h('div.ceff', c.effect),
+      (function () { var t = App.cardTags(c); return t.length ? h('div.ctags', t.map(function (x) { return h('span', x); })) : null; })(),
       h('div.crar', RAR[c.rarity] || 'Comum'));
   };
 
@@ -143,19 +145,34 @@
 
   function editCard(c) {
     var s = Store.state, isNew = !c;
-    var d = c ? JSON.parse(JSON.stringify(c)) : { id: Store.uid('c'), name: '', effect: '', rarity: 'comum', emoji: '🔥', image: null, active: true };
+    var d = c ? JSON.parse(JSON.stringify(c)) : { id: Store.uid('c'), name: '', effect: '', rarity: 'comum', emoji: '🔥', image: null, active: true, first: true, especial: '', pts: null, sorteio: null };
     var m, name = h('input', { type: 'text', value: d.name, placeholder: 'Nome da carta' });
     var eff = h('textarea', { placeholder: 'O que acontece quando ela é sorteada' }, d.effect);
     var emoji = h('input', { type: 'text', value: d.emoji || '', style: { width: '90px' } });
     var rar = h('select', Object.keys(RAR).map(function (k) { return h('option', { value: k }, RAR[k]); }));
     rar.value = d.rarity;
     var act = h('input', { type: 'checkbox', checked: d.active !== false });
+    var first = h('input', { type: 'checkbox', checked: d.first !== false });
+    var esp = h('select', Object.keys(App.ESPECIAIS).map(function (k) { return h('option', { value: k }, App.ESPECIAIS[k]); }));
+    esp.value = d.especial || '';
+    var ptW = h('input', { type: 'number', step: 1, value: d.pts ? d.pts.win : 1, style: { width: '90px' } });
+    var ptL = h('input', { type: 'number', step: 1, value: d.pts ? d.pts.lose : 0, style: { width: '90px' } });
+    var ptsBox = h('div.row', h('div', h('label', 'Vencedor ganha'), ptW), h('div', h('label', 'Perdedor ganha (negativo tira)'), ptL));
+    var sItens = h('input', { type: 'text', value: d.sorteio ? d.sorteio.itens.join(', ') : '', placeholder: 'ex.: A, B, X, Y, L, R' });
+    var sQtd = h('input', { type: 'number', min: 1, step: 1, value: d.sorteio ? d.sorteio.qtd || 1 : 1, style: { width: '80px' } });
+    var sPorJ = h('input', { type: 'checkbox', checked: !!(d.sorteio && d.sorteio.porJogador) });
     var preview = h('div');
     function upd() {
       d.name = name.value || 'Sem nome'; d.effect = eff.value; d.emoji = emoji.value; d.rarity = rar.value; d.active = act.checked;
+      d.first = first.checked; d.especial = esp.value;
+      d.pts = esp.value === 'pontos' ? { win: Number(ptW.value) || 0, lose: Number(ptL.value) || 0 } : null;
+      var itens = sItens.value.split(/[,;\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      d.sorteio = itens.length ? { itens: itens, qtd: Math.max(1, Number(sQtd.value) || 1), porJogador: sPorJ.checked } : null;
+      ptsBox.style.display = esp.value === 'pontos' ? '' : 'none';
+      sQtd.disabled = sPorJ.checked;
       UI.clear(preview).appendChild(App.cardEl(d));
     }
-    [name, eff, emoji, rar, act].forEach(function (x) { x.addEventListener('input', upd); x.addEventListener('change', upd); });
+    [name, eff, emoji, rar, act, first, esp, ptW, ptL, sItens, sQtd, sPorJ].forEach(function (x) { x.addEventListener('input', upd); x.addEventListener('change', upd); });
     var body = h('form', { on: { submit: function (e) {
         e.preventDefault(); upd(); d.name = name.value.trim();
         if (!d.name) { UI.toast('Dê um nome à carta.'); return; }
@@ -167,12 +184,18 @@
         h('div', { style: { flex: 1, minWidth: '260px' } },
           h('label', 'Nome'), name, h('label', 'Efeito'), eff,
           h('div.row', h('div', h('label', 'Raridade'), rar), h('div', h('label', 'Emoji (sem imagem)'), emoji)),
+          h('label', 'O que o app faz sozinho'), esp, ptsBox,
+          h('label', 'Sortear na hora (opcional)'), sItens,
+          h('div.row', h('div', h('label', 'Quantos'), sQtd), h('label.check', { style: { marginTop: '26px' } }, sPorJ, 'Um para cada jogador')),
+          h('p.small.muted', 'Itens separados por vírgula. Ao revelar a carta aparece um botão que sorteia (um botão do controle, uma letra...).'),
           h('label', 'Imagem'), UI.imagePicker(d.image, function (x) { d.image = x; upd(); }, { w: '150px', h: '100px', max: 512 }),
-          h('label.check', act, 'Ativa no baralho')),
+          h('label.check', act, 'Ativa no baralho'),
+          h('label.check', first, 'Pode sair no 1º minitorneio'),
+          h('p.small.muted', 'Desmarque para cartas que dependem do ranking (no 1º minitorneio ninguém tem pontos ainda).')),
         preview),
       h('div.row.between', { style: { marginTop: '18px' } },
         !isNew ? h('button.danger', { type: 'button', on: { click: function () {
-          UI.confirm('Remover a carta ' + c.name + '?', '', 'Remover', true).then(function (ok) {
+          UI.confirm('Remover a carta ' + c.name + '?', 'O diário do caos das copas antigas continua mostrando o nome dela.', 'Remover', true).then(function (ok) {
             if (!ok) return; s.cards.splice(s.cards.indexOf(c), 1); App.save(); m.close(); App.render();
           });
         } } }, 'Remover') : h('span'),
@@ -181,48 +204,4 @@
     upd();
     setTimeout(function () { name.focus(); }, 30);
   }
-
-  /* Sorteia uma carta (respeitando raridade e, se pedido, sem repetir as já usadas). */
-  App.pickCard = function (exclude) {
-    var s = Store.state, w = s.settings.rarityWeights;
-    var pool = s.cards.filter(function (c) { return c.active !== false && (!exclude || exclude.indexOf(c.id) < 0); });
-    if (!pool.length) pool = s.cards.filter(function (c) { return c.active !== false; });
-    if (!pool.length) return null;
-    var total = 0;
-    pool.forEach(function (c) { total += Number(w[c.rarity] || 1) || 0.0001; });
-    var r = Math.random() * total;
-    for (var i = 0; i < pool.length; i++) { r -= Number(w[pool[i].rarity] || 1) || 0.0001; if (r <= 0) return pool[i]; }
-    return pool[pool.length - 1];
-  };
-
-  /* Revela uma carta com animação. ctx (opcional): {cup, tour, match, after} para registrar no diário do caos. */
-  App.drawCard = function (ctx) {
-    var used = [];
-    if (ctx && ctx.cup && ctx.cup.chaos.noRepeat) {
-      ctx.cup.tournaments.forEach(function (t) { (t.chaos || []).forEach(function (x) { used.push(x.cardId); }); });
-    }
-    var c = App.pickCard(used);
-    if (!c) { UI.toast('Não há cartas ativas no baralho.'); return; }
-    var front = App.cardEl(c, true); front.classList.add('front');
-    var back = h('div.ccard.big.card-back', '☠');
-    var flip = h('div.flip', back, front);
-    var actions = h('div.row', { style: { justifyContent: 'center', marginTop: '18px', opacity: 0, transition: 'opacity .4s' } });
-    var m = UI.modal(h('div.center', h('h2.flame-text', { style: { fontFamily: 'var(--font-title)', fontSize: '44px' } }, 'Carta do Caos!'),
-      h('div.flip-wrap', { style: { display: 'flex', justifyContent: 'center' } }, flip), actions), { bare: true });
-    Sfx.whoosh(0.7);
-    setTimeout(function () {
-      flip.classList.add('done'); Sfx.card();
-      setTimeout(function () {
-        Fx.burstAt(flip, { count: c.rarity === 'lendaria' ? 220 : 110, power: c.rarity === 'lendaria' ? 14 : 9, hue: c.rarity === 'lendaria' ? 35 : c.rarity === 'epica' ? 280 : c.rarity === 'rara' ? 205 : 18 });
-        if (c.rarity === 'lendaria') { Sfx.riff(); Fx.shake(); }
-        actions.style.opacity = 1;
-      }, 500);
-    }, 900);
-    if (ctx && ctx.tour) {
-      ctx.tour.chaos = ctx.tour.chaos || [];
-      ctx.tour.chaos.push({ id: Store.uid('k'), matchId: ctx.match ? ctx.match.id : null, cardId: c.id, at: Date.now() });
-      App.save();
-    }
-    actions.appendChild(h('button.fire', { on: { click: function () { m.close(); if (ctx && ctx.after) ctx.after(); } } }, 'Que comece o caos!'));
-  };
 })(window);

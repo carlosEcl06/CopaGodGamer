@@ -436,7 +436,7 @@
         h('div.row', h('span.badge.gold', 'Próxima: ' + B.roundName(br, nextM)),
           UI.avatar(App.p(o.p1)), h('b', App.pname(o.p1)), h('span.flame-text', { style: { fontFamily: 'var(--font-metal)', fontSize: '30px' } }, 'VS'), h('b', App.pname(o.p2)), UI.avatar(App.p(o.p2))),
         h('div.row',
-          cup.chaos.enabled ? h('button.gold', { on: { click: function () { App.drawCard({ cup: cup, tour: t, match: nextM, after: App.render }); } } }, '🎴 Carta do caos') : null,
+          cup.chaos.enabled ? h('button.gold', { on: { click: function () { App.drawCard({ cup: cup, tour: t, match: nextM, after: App.render }); } } }, App.chaosMain(t, nextM.id) ? '🎴 Ver a carta' : '🎴 Carta do caos') : null,
           h('button.fire', { on: { click: function () { App.stage(cup, t, nextM); } } }, '⚔ Palco VS')))));
     }
 
@@ -445,13 +445,13 @@
     }
     function matchEl(m) {
       var o = res[m.id];
-      var cards = (t.chaos || []).filter(function (x) { return x.matchId === m.id; }).map(function (x) { var c = App.card(x.cardId); return c ? (c.emoji || '🎴') + ' ' + c.name : ''; });
+      var cards = App.chaosLabel(t, m.id), verCarta = function () { App.showChaos({ cup: cup, tour: t, match: m, after: App.render }); };
       var el = h('div.match.' + o.state + (nextM && nextM.id === m.id ? '.next' : ''),
         h('div.mhead', h('span', B.roundName(br, m)), h('span', num[m.id] ? '#' + num[m.id] : (o.state === 'skip' ? 'não precisou' : 'BYE'))),
         side(m, o, o.p1, 1), side(m, o, o.p2, 2),
-        cards.length ? h('div.mcards', cards.join(' · ')) : null,
+        cards ? h('div.mcards', { title: 'Ver a carta desta partida', style: { cursor: 'pointer' }, on: { click: verCarta } }, cards) : null,
         (o.state === 'ready' || o.state === 'done') ? h('div.mtools',
-          cup.chaos.enabled && o.state === 'ready' ? h('button.tiny.ghost', { title: 'Carta do caos', on: { click: function () { App.drawCard({ cup: cup, tour: t, match: m, after: App.render }); } } }, '🎴') : null,
+          cup.chaos.enabled && o.state === 'ready' && !cards ? h('button.tiny.ghost', { title: 'Carta do caos', on: { click: function () { App.drawCard({ cup: cup, tour: t, match: m, after: App.render }); } } }, '🎴') : null,
           o.state === 'ready' ? h('button.tiny.ghost', { title: 'Palco VS', on: { click: function () { App.stage(cup, t, m); } } }, '⚔') : null,
           o.state === 'done' ? h('button.tiny.ghost', { title: 'Desfazer resultado', on: { click: function () { undo(m); } } }, '↺ desfazer') : null) : null);
       return el;
@@ -522,10 +522,11 @@
     v.appendChild(h('p.small.muted', { style: { marginTop: '12px' } }, 'Clique no nome de quem venceu. ↺ desfaz um resultado. As partidas numeradas seguem uma ordem sugerida de jogo.'));
     if ((t.chaos || []).length) {   // diário do caos: as cartas jogadas neste minitorneio, em ordem
       v.appendChild(h('div.panel', { style: { marginTop: '16px' } }, h('h3', '🎴 Diário do caos'),
-        h('div.row', { style: { flexWrap: 'wrap', gap: '10px' } }, t.chaos.map(function (x, n) {
-          var c = App.card(x.cardId), mm = br.matches.find(function (q) { return q.id === x.matchId; }), oo = mm ? res[mm.id] : null;
-          return h('div.badge' + (c && c.rarity === 'lendaria' ? '.gold' : ''), { title: c ? c.effect : '' },
-            (n + 1) + '. ' + (c ? (c.emoji || '🎴') + ' ' + c.name : 'carta apagada') +
+        h('div.row', { style: { flexWrap: 'wrap', gap: '10px' } }, t.chaos.filter(function (x) { return !x.parent; }).map(function (x, n) {
+          var c = App.cardOf(x), mm = br.matches.find(function (q) { return q.id === x.matchId; }), oo = mm ? res[mm.id] : null;
+          var fs = App.chaosKids(t, x);
+          return h('div.badge' + (c.rarity === 'lendaria' ? '.gold' : ''), { title: c.effect },
+            (n + 1) + '. ' + App.chaosText(x) + (fs.length ? ' → ' + fs.map(App.chaosText).join(' + ') : '') +
             (oo && oo.p1 && oo.p2 ? ' — ' + App.pname(oo.p1) + ' × ' + App.pname(oo.p2) : ''));
         }))));
     }
@@ -549,14 +550,16 @@
 
   function resultsModal(cup, t) {
     var r = t.result || {}, ids = Object.keys(r).sort(function (a, b) { return r[a].place - r[b].place || r[b].total - r[a].total; });
+    var cp = App.chaosPoints(cup, t);
     UI.modal(h('div', h('h2', 'Pontos do minitorneio'),
       h('table', { style: { width: '100%', borderCollapse: 'collapse' } },
-        h('tr', ['Lugar', 'Guerreiro', 'Colocação', 'Vitórias', 'Total'].map(function (x) { return h('th', { style: { textAlign: 'left', color: 'var(--gold)', padding: '6px' } }, x); })),
+        h('tr', ['Lugar', 'Guerreiro', 'Colocação', 'Vitórias', 'Cartas', 'Total'].map(function (x) { return h('th', { style: { textAlign: 'left', color: 'var(--gold)', padding: '6px' } }, x); })),
         ids.map(function (id) {
           var x = r[id];
           return h('tr', { style: { borderTop: '1px solid #4b3632' } }, h('td', { style: { padding: '6px' } }, x.place + 'º'),
             h('td', h('div.row', UI.avatar(App.p(id), 'sm'), App.pname(id))), h('td', UI.fmt(x.placePts)),
-            h('td', x.wins + ' × ' + UI.fmt(cup.scoring.winBonus) + ' = ' + UI.fmt(x.winPts)), h('td', h('b.flame-text', UI.fmt(x.total))));
+            h('td', x.wins + ' × ' + UI.fmt(cup.scoring.winBonus) + ' = ' + UI.fmt(x.winPts)), h('td', cp[id] ? App.sinal(cp[id]) : '–'),
+            h('td', h('b.flame-text', UI.fmt(Math.round((x.total + (cp[id] || 0)) * 10) / 10))));
         }))));
   }
 
@@ -571,13 +574,13 @@
         h('div.vsbig.flame-text.flame-anim', 'VS'),
         h('div.fighter.r', UI.avatar(App.p(o.p2), 'xl'), h('div.fname.flame-text', App.pname(o.p2)))),
       h('div.row', { style: { justifyContent: 'center' } },
-        cup.chaos.enabled ? h('button.gold', { on: { click: function () { App.drawCard({ cup: cup, tour: t, match: m, after: App.render }); } } }, '🎴 Carta do caos') : null,
+        cup.chaos.enabled ? h('button.gold', { on: { click: function () { App.drawCard({ cup: cup, tour: t, match: m, after: App.render }); } } }, App.chaosMain(t, m.id) ? '🎴 Ver a carta' : '🎴 Carta do caos') : null,
         h('button.fire', { on: { click: function () { el.remove(); } } }, 'Lutar! ⚔')));
     document.body.appendChild(el);
     Sfx.whoosh(0.6);
     setTimeout(function () { Sfx.boom(true); Fx.burst(innerWidth / 2, innerHeight / 2, { count: 160, power: 13 }); Fx.shake(el); }, 650);
     var auto = cup.chaos.enabled && (cup.chaos.mode === 'stage' || (cup.chaos.mode === 'chance' && Math.random() * 100 < cup.chaos.chance));
-    var already = (t.chaos || []).some(function (x) { return x.matchId === m.id; });
+    var already = !!App.chaosMain(t, m.id);
     if (auto && !already) setTimeout(function () { App.drawCard({ cup: cup, tour: t, match: m, after: App.render }); }, 1900);
     function key(e) { if (e.key === 'Escape') { el.remove(); document.removeEventListener('keydown', key); } }
     document.addEventListener('keydown', key);
@@ -596,7 +599,8 @@
       h('div.cname.flame-text.flame-anim', App.pname(champ)),
       h('div.ctitle.flame-text', comeback ? 'COMEBACK DA REPESCAGEM!' : 'HELL YEAH!'),
       comeback ? h('p', 'Perdeu uma vez, voltou pela repescagem e derrubou o invicto da chave superior. Lenda.') : null,
-      r ? h('p', '+' + UI.fmt(r.total) + ' pontos (' + UI.fmt(r.placePts) + ' pela colocação, ' + UI.fmt(r.winPts) + ' por ' + r.wins + ' vitórias)') : null,
+      r ? h('p', '+' + UI.fmt(r.total) + ' pontos (' + UI.fmt(r.placePts) + ' pela colocação, ' + UI.fmt(r.winPts) + ' por ' + r.wins + ' vitórias)' +
+        (App.chaosPoints(cup, t)[champ] ? ', ' + App.sinal(App.chaosPoints(cup, t)[champ]) + ' das cartas do caos' : '')) : null,
       h('div.row', { style: { justifyContent: 'center', marginTop: '16px' } },
         h('button.fire.big', { on: { click: function () { mm.close(); App.go('#/ranking/revelar/' + t.id); } } }, last ? '🏆 Ranking final' : '🏆 Revelar o ranking'))), { bare: true });
     Sfx.victory(); Fx.flameWall(2200); setTimeout(function () { Fx.goldRain(3500); Fx.shake(); }, 1500);
@@ -625,12 +629,12 @@
     function n(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }   // vírgula decimal (Excel em português)
     var head = ['Posição', 'Guerreiro'];
     ts.forEach(function (t, i) { var g = App.g(t.gameId), nm = (i + 1) + '. ' + (g ? g.name : '?'); head.push(nm + ' (colocação)', nm + ' (vitórias)', nm + ' (pontos)'); });
-    head.push('Ajustes', 'Minitorneios vencidos', 'Vitórias', 'Total');
+    head.push('Cartas do caos', 'Ajustes', 'Minitorneios vencidos', 'Vitórias', 'Total');
     var lines = [head.map(q).join(';')];
     App.standings(cup).forEach(function (r) {
       var row = [r.pos, App.pname(r.id)];
       ts.forEach(function (t) { var e = r.byT[t.id]; row.push(e ? e.place : '', e ? e.wins : '', e ? n(e.total) : ''); });
-      row.push(n(r.adj), r.titles, r.wins, n(r.total));
+      row.push(n(r.cards), n(r.adj), r.titles, r.wins, n(r.total));
       lines.push(row.map(q).join(';'));
     });
     UI.download(cup.name.replace(/[^\w\-. ]+/g, '').trim().replace(/\s+/g, '-') + '-ranking.csv', '\ufeff' + lines.join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
@@ -671,9 +675,10 @@
           h('div.bd', cup.tournaments.filter(function (x) { return x.status === 'finished'; }).map(function (x) {
             var e = r.byT[x.id], gg = App.g(x.gameId);
             return h('span.b', { title: gg ? gg.name : '' }, (gg ? gg.name.slice(0, 14) : '?') + ': ' + (e ? UI.fmt(e.total) + ' (' + e.place + 'º)' : '–'));
-          }), r.adj ? h('span.b', 'ajustes: ' + (r.adj > 0 ? '+' : '') + UI.fmt(r.adj)) : null)),
+          }), r.cards ? h('span.b', { title: 'Pontos de cartas do caos (Pacto Sombrio, Profecia...)' }, 'cartas: ' + (r.cards > 0 ? '+' : '') + UI.fmt(r.cards)) : null,
+          r.adj ? h('span.b', 'ajustes: ' + (r.adj > 0 ? '+' : '') + UI.fmt(r.adj)) : null)),
         h('div.delta' + (mv > 0 ? '.up' : mv < 0 ? '.down' : ''), gained !== null ? '+' + UI.fmt(gained) + ' pts' : '', h('br'), mv > 0 ? '▲ ' + mv : mv < 0 ? '▼ ' + (-mv) : '',
-          live && live.pts[r.id] ? h('div.badge', { title: 'Vitórias no minitorneio em andamento: já garantidas, entram no total quando ele terminar' }, '⚡ +' + UI.fmt(live.pts[r.id]) + ' ao vivo') : null),
+          live && live.pts[r.id] ? h('div.badge', { title: 'Vitórias e cartas do caos no minitorneio em andamento: já garantidas, entram no total quando ele terminar' }, '⚡ ' + (live.pts[r.id] > 0 ? '+' : '') + UI.fmt(live.pts[r.id]) + ' ao vivo') : null),
         h('div.total.flame-text', UI.fmt(r.total)), bar);
       row._bar = bar; row._w = Math.max(2, r.total / maxT * 100);
       return row;
@@ -681,7 +686,7 @@
     v.appendChild(listEl);
     if (live && Object.keys(live.pts).length) {
       var lg = App.g(live.tour.gameId);
-      v.insertBefore(h('p.small.muted', '⚡ Ao vivo: vitórias já garantidas em ' + (lg ? lg.name : 'o minitorneio atual') + '. Os pontos de colocação entram quando ele terminar.'), listEl);
+      v.insertBefore(h('p.small.muted', '⚡ Ao vivo: vitórias (e cartas do caos) já garantidas em ' + (lg ? lg.name : 'o minitorneio atual') + '. Os pontos de colocação entram quando ele terminar.'), listEl);
     }
     if (!done) {
       if (live && Object.keys(live.pts).length) {   // nada encerrado ainda: ordena pelas vitórias ao vivo, sem posição oficial

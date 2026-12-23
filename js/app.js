@@ -37,7 +37,7 @@
   /* Ranking da copa até (e incluindo) o torneio de índice `upto` (todos, se omitido). */
   App.standings = function (cup, upto) {
     var rows = {};
-    cup.participantIds.forEach(function (id) { rows[id] = { id: id, total: 0, byT: {}, titles: 0, wins: 0, adj: 0, places: [] }; });
+    cup.participantIds.forEach(function (id) { rows[id] = { id: id, total: 0, byT: {}, titles: 0, wins: 0, adj: 0, cards: 0, places: [] }; });
     (cup.tournaments || []).forEach(function (t, i) {
       if (upto !== undefined && i > upto) return;
       if (t.status !== 'finished' || !t.result) return;
@@ -47,6 +47,8 @@
         r.total += x.total; r.byT[t.id] = x; r.wins += x.wins; r.places.push(x.place);
         if (x.place === 1) r.titles++;
       });
+      var cp = App.chaosPoints(cup, t);   // cartas do caos com pontos (Pacto Sombrio, Profecia, Ira dos Deuses...)
+      Object.keys(cp).forEach(function (pid) { var r = rows[pid]; if (r) { r.total += cp[pid]; r.cards += cp[pid]; } });
     });
     (cup.adjustments || []).forEach(function (a) {
       if (upto !== undefined && a.tIndex !== undefined && a.tIndex > upto) return;
@@ -64,12 +66,15 @@
   };
   function avg(a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : 99; }
 
-  /* Pontos já garantidos no minitorneio em andamento: as vitórias (bônus por vitória). A colocação entra no fim. */
+  /* Pontos já garantidos no minitorneio em andamento: as vitórias (bônus por vitória) e as cartas do caos das partidas
+   * já decididas. A colocação entra no fim. */
   App.livePoints = function (cup) {
     var t = (cup.tournaments || []).filter(function (x) { return x.status === 'running' && x.bracket; }).slice(-1)[0];
     if (!t) return null;
     var w = root.Bracket.wins(t.bracket), bonus = Number(cup.scoring.winBonus) || 0, out = {};
     Object.keys(w).forEach(function (id) { if (w[id]) out[id] = w[id] * bonus; });
+    var cp = App.chaosPoints(cup, t);
+    Object.keys(cp).forEach(function (id) { out[id] = Math.round(((out[id] || 0) + cp[id]) * 10) / 10; if (!out[id]) delete out[id]; });
     return { tour: t, pts: out };
   };
   App.finishedCount = function (cup) { return (cup.tournaments || []).filter(function (t) { return t.status === 'finished'; }).length; };

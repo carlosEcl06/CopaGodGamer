@@ -24,7 +24,17 @@ ou em outro PC.
 - **Guerreiros:** nome, apelido, cor e foto. A foto é reduzida automaticamente.
 - **Jogos:** capa, regras da casa (aparecem no topo do minitorneio) e formato preferido.
 - **Cartas do caos:** nome, efeito, imagem ou emoji, raridade (comum, rara, épica, lendária, com pesos
-  ajustáveis). Já vêm 16 cartas de exemplo para editar ou apagar.
+  ajustáveis). Já vêm 25 cartas para editar ou apagar. Cada carta pode ter:
+  - **o que o app faz sozinho:** pontos para vencedor e perdedor (Pacto Sombrio), o vencedor rouba 1 ponto do líder
+    (Ira dos Deuses), palpites da plateia que valem +1/−1 (Profecia), gira a roleta para jogar a partida em outro jogo
+    (Mudança de Arena) ou puxa mais duas cartas e aplica as duas, com a primeira prevalecendo (Caos em Dobro);
+  - **um sorteio na hora:** uma lista de itens que o app sorteia ao revelar (o botão proibido, uma letra para cada
+    jogador...);
+  - **"pode sair no 1º minitorneio":** desmarcado nas cartas que dependem do ranking.
+
+  Cada partida tem uma carta só (Caos em Dobro traz as duas extras). Os pontos das cartas entram quando o resultado
+  da partida é marcado, aparecem ao vivo no ranking e saem se o resultado for desfeito. Clicar nas cartas de uma
+  partida, na chave, mostra a carta de novo (para marcar os palpites, por exemplo).
 - **Copa:**
   - quantos minitorneios, quais guerreiros e quais jogos entram na roleta (com ou sem repetição);
   - tabela de pontos por colocação, com predefinições ou totalmente editável;
@@ -88,7 +98,8 @@ ou em outro PC.
 HTML, CSS e JavaScript puros, sem dependências nem etapa de build.
 
 - `js/bracket.js`: motor do chaveamento, sem DOM.
-- `js/store.js`: dados (IndexedDB, exportar/importar).
+- `js/store.js`: dados (IndexedDB, exportar/importar), baralho padrão e migrações.
+- `js/caos.js`: cartas do caos: sorteio, revelação, palpites, roleta, sorteios e pontos automáticos.
 - `js/sfx.js`, `js/fx.js`: som e efeitos.
 - `js/ui.js`: utilitários de interface.
 - `js/app.js`: rotas, salão, ajustes e ranking.
@@ -102,6 +113,8 @@ Testes:
   - `cena=e2e` faz um teste de ponta a ponta pela interface: cria a copa no formulário, clica os vencedores de dois
     minitorneios até o fim e desfaz resultados.
   - `sh tests/shot.sh <cenas>` captura as cenas com o Firefox headless em `tests/_capturas/`.
+- `tests/cenas.html?cena=cartaslogica`: regras das cartas: baralho, migração do baralho antigo, 1º minitorneio, uma
+  carta por partida e os pontos de Profecia, Pacto Sombrio e Ira dos Deuses (inclusive desfazendo resultados).
 - `sh tests/auditar-rolagem.sh [cenas]`: abre as cenas com as animações ligadas, avança cada efeito (tremor, carta
   virando, título da roleta, coroa, entradas) quadro a quadro e falha se algum fizer uma barra de rolagem piscar.
   Confere também que a página longa rola e o topo fica grudado. Rode com `W=1920 H=1400` para simular uma tela alta,

@@ -42,6 +42,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
 <script src="../js/ui.js"></script>
 <script src="../js/app.js"></script>
 <script src="../js/views-cadastros.js"></script>
+<script src="../js/caos.js"></script>
 <script src="../js/views-copa.js"></script>
 <script src="../js/views-stats.js"></script>
 <script>
@@ -134,6 +135,128 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
     else document.getElementById('erros').insertAdjacentHTML('beforebegin', '<div id="rolagem-ok" style="position:fixed;bottom:0;left:0;right:0;z-index:99998;background:#063;color:#fff;font:14px monospace;padding:8px">ROLAGEM OK (' + cena + '): ' + anims.length + ' animações, ' + amostras + ' quadros, ' + scrollers.length + ' áreas de rolagem</div>');
   }
   var B = Bracket, cena = (location.search.match(/cena=([\w-]+)/) || [])[1] || 'inicio';
+
+  function cartaPorNome(n) { return Store.state.cards.filter(function (c) { return c.name === n; })[0]; }
+  // Carta `nome` na próxima partida de um minitorneio em andamento (o 2º da copa, para valerem as cartas "a partir do
+  // 2º"). prep(e, o, t) completa a entrada. soChave: mostra só a chave (sem abrir a carta).
+  function cartaNaPartida(nome, prep, soChave) {
+    var c = cupBase(8); tour(c, 'g2', 999); var t = tour(c, 'g0', 3); location.hash = '#/torneio/' + t.id;
+    var res = B.resolve(t.bracket), m = B.playOrder(t.bracket).filter(function (x) { return res[x.id].state === 'ready'; })[0], o = res[m.id];
+    var k = cartaPorNome(nome), e = { id: 'k1', matchId: m.id, cardId: k.id, name: k.name, emoji: k.emoji, especial: k.especial || '', at: 0 };
+    if (k.especial === 'pontos') e.pts = { win: k.pts.win, lose: k.pts.lose };
+    t.chaos.push(e); prep(e, o, t);
+    if (!soChave) window.__depois = function () { App.showChaos({ cup: c, tour: t, match: m }); };
+  }
+
+  /* Regras das cartas: baralho novo, migração do baralho antigo, 1º minitorneio, uma carta por partida, pontos. */
+  function testeCartas() {
+    var log = [], S = Store.state;
+    function assert(c, m) { if (!c) throw new Error('falhou: ' + m); log.push('ok: ' + m); }
+    try {
+      var nomes = S.cards.map(function (c) { return c.name; });
+      assert(S.cards.length === 25, 'baralho novo com 25 cartas (' + S.cards.length + ')');
+      ['Pick do Inimigo', 'Narrador Oficial', 'Torcida Organizada', 'Pacto Sombrio', 'Botão Proibido', 'Aquecimento de Guerreiro', 'Profecia', 'Ira dos Deuses']
+        .forEach(function (n) { assert(nomes.indexOf(n) >= 0, 'ficou: ' + n); });
+      ['Controle Trocado', 'Voto de Silêncio', 'Sangue Frio', 'Escudo Divino', 'Mão Fraca', 'Troca de Lados', 'Nada Acontece', 'Ressurreição']
+        .forEach(function (n) { assert(nomes.indexOf(n) < 0, 'saiu: ' + n); });
+      assert(S.cards.every(function (c) { return !c.image; }), 'nenhuma carta com imagem');
+      assert(cartaPorNome('Torcida Organizada').first === false && cartaPorNome('Ira dos Deuses').first === false, 'Torcida e Ira não saem no 1º minitorneio');
+      assert(cartaPorNome('Botão Proibido').sorteio.qtd === 1 && /dois jogadores/.test(cartaPorNome('Botão Proibido').effect), 'Botão Proibido: um botão sorteado para os dois');
+
+      // migração de um baralho salvo na versão 1, com uma carta criada pelo usuário e histórico
+      var velho = { version: 1, settings: {}, participants: [], games: [], cups: [{ tournaments: [{ chaos: [{ id: 'x', cardId: 'c-ct', matchId: 'm' }] }] }], activeCupId: null,
+        cards: [['Controle Trocado', 'c-ct'], ['Pick do Inimigo', 'c-pi'], ['Torcida Organizada', 'c-to'], ['Nada Acontece', 'c-na'], ['Minha Carta', 'c-mc']].map(function (x) {
+          return { id: x[1], name: x[0], effect: 'texto antigo', rarity: 'comum', emoji: '🔥', image: x[0] === 'Pick do Inimigo' ? 'data:img' : null, active: true };
+        }) };
+      var mg = Store.migrate(velho), mn = mg.cards.map(function (c) { return c.name; });
+      assert(mg.version === 2, 'migração marca versão 2');
+      assert(mn.indexOf('Controle Trocado') < 0 && mn.indexOf('Nada Acontece') < 0, 'migração apaga as cartas que saíram');
+      assert(mn.indexOf('Minha Carta') === mn.length - 1, 'carta criada pelo usuário continua, no fim do baralho');
+      var pi = mg.cards.filter(function (c) { return c.name === 'Pick do Inimigo'; })[0];
+      assert(pi.id === 'c-pi' && pi.image === 'data:img' && pi.effect !== 'texto antigo', 'carta que ficou mantém id e imagem e ganha o texto novo');
+      assert(mg.cards.filter(function (c) { return c.name === 'Torcida Organizada'; })[0].first === false, 'Torcida migrada com a regra nova');
+      assert(mg.cards.length === 25 + 1, 'migração completa o baralho (25 + 1 do usuário)');
+      assert(mg.cups[0].tournaments[0].chaos[0].name === 'Controle Trocado', 'diário guarda o nome da carta apagada');
+      assert(App.cardOf(mg.cups[0].tournaments[0].chaos[0]).name === 'Controle Trocado', 'histórico mostra a carta apagada pelo nome');
+      assert(Store.migrate(JSON.parse(JSON.stringify(mg))).cards.length === 26, 'migrar de novo não muda nada');
+
+      // 1º minitorneio
+      for (var i = 0; i < 400; i++) { var pk = App.pickCard([], { noFirst: true }); if (pk.first === false) throw new Error('falhou: carta ' + pk.name + ' saiu no 1º minitorneio'); }
+      log.push('ok: 400 sorteios no 1º minitorneio sem cartas "a partir do 2º"');
+      var dob = cartaPorNome('Caos em Dobro');
+      for (i = 0; i < 200; i++) { pk = App.pickCard([], { hard: [dob.id], noKinds: ['dobro'] }); if (pk.especial === 'dobro') throw new Error('falhou: Caos em Dobro puxou outra Caos em Dobro'); }
+      log.push('ok: Caos em Dobro nunca puxa carta de puxar mais duas');
+
+      // uma carta por partida + pontos automáticos
+      var cup = S.cups[0], t1 = tour(cup, 'g2', 999), t = tour(cup, 'g0', 0);
+      t.bracket = B.build(t.slots, { format: 'double', reset: true, thirdPlace: true }); t.status = 'running';
+      var res = B.resolve(t.bracket), ms = B.playOrder(t.bracket).filter(function (x) { return res[x.id].state === 'ready'; });
+      var m1 = ms[0], o1 = res[m1.id], m2 = ms[1], o2 = res[m2.id], m3 = ms[2], o3 = res[m3.id];
+      var orig = App.pickCard;
+      App.pickCard = function () { return cartaPorNome('Profecia'); };
+      App.drawCard({ cup: cup, tour: t, match: m1 }); fecharJanelas();
+      App.pickCard = function () { return cartaPorNome('Pacto Sombrio'); };
+      App.drawCard({ cup: cup, tour: t, match: m1 }); fecharJanelas();
+      App.pickCard = orig;
+      assert(t.chaos.filter(function (x) { return x.matchId === m1.id; }).length === 1, 'segunda carta na mesma partida não é sorteada (mostra a primeira)');
+      var plateia = cup.participantIds.filter(function (id) { return id !== o1.p1 && id !== o1.p2; });
+      var e1 = t.chaos[0]; e1.palpites = {}; e1.palpites[plateia[0]] = o1.p1; e1.palpites[plateia[1]] = o1.p2;
+      assert(!Object.keys(App.chaosPoints(cup, t)).length, 'palpites não valem antes do resultado');
+      B.setResult(t.bracket, m1.id, o1.p1, null);
+      var cp = App.chaosPoints(cup, t);
+      assert(cp[plateia[0]] === 1 && cp[plateia[1]] === -1, 'Profecia: acertou +1, errou −1');
+      assert(App.livePoints(cup).pts[plateia[1]] === -1, 'pontos da carta aparecem no ranking ao vivo');
+      B.setResult(t.bracket, m1.id, null, null);
+      assert(!Object.keys(App.chaosPoints(cup, t)).length, 'desfazer o resultado desfaz os pontos da carta');
+      B.setResult(t.bracket, m1.id, o1.p2, null);
+      cp = App.chaosPoints(cup, t);
+      assert(cp[plateia[0]] === -1 && cp[plateia[1]] === 1, 'resultado trocado inverte os pontos da Profecia');
+
+      var pac = cartaPorNome('Pacto Sombrio');
+      function so(e) { return App.chaosPoints(cup, { bracket: t.bracket, chaos: [e] }); }
+      var ep = { id: 'kp', matchId: m2.id, cardId: pac.id, especial: 'pontos', pts: { win: 2, lose: -1 } };
+      t.chaos.push(ep);
+      B.setResult(t.bracket, m2.id, o2.p2, null);
+      cp = so(ep);
+      assert((cp[o2.p2] || 0) === 2 && (cp[o2.p1] || 0) === -1, 'Pacto Sombrio: vencedor +2, perdedor −1');
+
+      var lider = App.standings(cup)[0].id;
+      var ira = cartaPorNome('Ira dos Deuses');
+      App.pickCard = function () { return ira; };
+      App.drawCard({ cup: cup, tour: t, match: m3 }); fecharJanelas();
+      App.pickCard = orig;
+      var ei = t.chaos.filter(function (x) { return x.matchId === m3.id; })[0];
+      assert(ei.lideres && ei.lideres.indexOf(lider) >= 0, 'Ira dos Deuses guarda o líder na hora do sorteio');
+      var fora = cup.participantIds.filter(function (id) { return id !== o3.p1 && id !== o3.p2; })[0];
+      ei.lideres = [fora];
+      B.setResult(t.bracket, m3.id, o3.p1, null);
+      cp = so(ei);
+      assert(cp[o3.p1] === 1 && cp[fora] === -1 && !cp[o3.p2], 'Ira: vencedor rouba 1 do líder');
+      ei.lideres = [o3.p1];
+      assert(!Object.keys(so(ei)).length, 'Ira: se o líder vence, não rouba de si mesmo');
+      ei.lideres = [fora, o3.p2];
+      cp = so(ei);
+      assert(cp[o3.p1] === 1 && cp[fora] === -1 && cp[o3.p2] === -1, 'Ira com empate no topo: todos os líderes perdem 1');
+      ei.lideres = [];
+      assert(!Object.keys(so(ei)).length, 'Ira sem líder (todos empatados) não faz nada');
+      ei.lideres = [fora];
+
+      // pontos das cartas entram no total quando o minitorneio termina
+      var t1cards = App.chaosPoints(cup, t1);
+      assert(typeof t1cards === 'object', 'minitorneio sem cartas não dá pontos de carta');
+      while (!B.isFinished(t.bracket)) { res = B.resolve(t.bracket); var mm = B.playOrder(t.bracket).filter(function (x) { return res[x.id].state === 'ready'; })[0]; B.setResult(t.bracket, mm.id, res[mm.id].p1, null); }
+      App.rescore(cup);
+      var fin = App.chaosPoints(cup, t), sumCards = App.standings(cup).reduce(function (a, r) { return a + r.cards; }, 0);
+      var sumEsperado = Object.keys(fin).reduce(function (a, k) { return a + fin[k]; }, 0);
+      assert(Math.abs(sumCards - sumEsperado) < 0.01 && sumEsperado !== 0, 'ranking soma os pontos das cartas do minitorneio encerrado (' + sumEsperado + ')');
+      assert(App.standings(cup).some(function (r) { return r.cards; }), 'ranking mostra a coluna de cartas');
+      document.getElementById('erros').insertAdjacentHTML('beforebegin', '<div id="e2e" style="position:fixed;top:80px;left:20px;right:20px;z-index:99998;background:#063;color:#fff;font:14px monospace;white-space:pre-wrap;padding:10px">CARTAS OK\n' + log.join('\n') + '</div>');
+      relatar('CARTAS OK (' + log.length + ' verificações)');
+    } catch (err) {
+      __erros.push('CARTAS: ' + err.message + '\n' + log.slice(-3).join('\n')); show(); relatar('CARTAS FALHOU: ' + err.message);
+    }
+  }
+  function fecharJanelas() { [].forEach.call(document.querySelectorAll('.modal-bg'), function (x) { x.remove(); }); }
   var seed = 7; function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
   function cupBase(n) {
     App.demo = App.demo;
@@ -192,6 +315,34 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
         App.drawCard({ cup: c, tour: t, match: m });
         setTimeout(function () { if (/Ajuste de pontos/.test(document.body.innerText) || document.querySelector(".modal input[type=number]")) { __erros.push('painel de ajuste ainda aparece'); show(); } }, 50); }; },
     janela: function () { cupBase(4); location.hash = '#/guerreiros'; window.__depois = function () { UI.confirm('Remover a carta Pacto Sombrio?', 'Ela sai do baralho desta e das próximas copas.', 'Remover', true); }; },
+    // ---- cartas do caos (versão 2 do baralho) ----
+    // Revela uma carta escolhida pelo nome numa partida pronta, sem a animação de virar (para a captura sair estável).
+    // Monta a entrada à mão e abre "ver a carta" da partida.
+    profecia: function () { cartaNaPartida('Profecia', function (e, o) { e.palpites = { p0: o.p1, p3: o.p2 }; }); },
+    dobro: function () {
+      cartaNaPartida('Caos em Dobro', function (e, o, t) {
+        var a = cartaPorNome('Sopa de Letrinhas'), b = cartaPorNome('Pacto Sombrio');
+        t.chaos.push({ id: 'k2', matchId: e.matchId, cardId: a.id, name: a.name, emoji: a.emoji, especial: '', parent: e.id, ordem: 1, sorteio: [{ item: 'K', quem: o.p1 }, { item: 'M', quem: o.p2 }] });
+        t.chaos.push({ id: 'k3', matchId: e.matchId, cardId: b.id, name: b.name, emoji: b.emoji, especial: 'pontos', pts: { win: 2, lose: -1 }, parent: e.id, ordem: 2 });
+      });
+    },
+    arena: function () { cartaNaPartida('Mudança de Arena', function (e) { e.gameId = 'g1'; }); },
+    botao: function () { cartaNaPartida('Botão Proibido', function () {}); },
+    editor: function () { cupBase(4); location.hash = '#/cartas'; window.__depois = function () { setTimeout(function () { [].filter.call(document.querySelectorAll('.ccard'), function (x) { return /Pacto Sombrio/.test(x.textContent); })[0].click(); }, 0); }; },
+    chavecarta: function () { cartaNaPartida('Mudança de Arena', function (e) { e.gameId = 'g1'; }, true); },
+    // Sorteio pela página de Cartas, fora de copa: Caos em Dobro puxa duas e a Sopa de Letrinhas sorteia as letras.
+    livre2: function () { cupBase(4); location.hash = '#/cartas'; window.__depois = function () {
+      var orig = App.pickCard, fila = ['Caos em Dobro', 'Sopa de Letrinhas', 'Profecia'];
+      App.pickCard = function () { return cartaPorNome(fila.shift() || 'Espelho'); };
+      App.drawCard(null);
+      [].filter.call(document.querySelectorAll('.modal button'), function (b) { return /Puxar mais duas/.test(b.textContent); })[0].click();
+      App.pickCard = orig;
+      var sb = [].filter.call(document.querySelectorAll('.modal button'), function (b) { return /Sortear/.test(b.textContent); })[0];
+      if (!sb) throw new Error('sem botão de sortear na carta puxada');
+      document.querySelector('.modal .flip').classList.add('done');
+      [].forEach.call(document.querySelectorAll('.modal [style*="opacity"]'), function (x) { x.style.opacity = 1; });
+    }; },
+    cartaslogica: function () { cupBase(8); location.hash = '#/cartas'; window.__depois = testeCartas; },
     campeao: function () { var c = cupBase(8); var t = tour(c, 'g0', 999); location.hash = '#/torneio/t0'; window.__depois = function () { App.celebrate(c, t); coroaNoPico(); }; },
     coroacao: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); tour(c, 'g4', 999); location.hash = '#/ranking'; window.__depois = function () { App.coronation(c); coroaNoPico(); }; },
     config: function () { cupBase(4); location.hash = '#/config'; },

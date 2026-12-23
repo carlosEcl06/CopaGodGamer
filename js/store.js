@@ -3,28 +3,52 @@
 (function (root) {
   'use strict';
   var DB = 'copa-god-gamer', STORE = 'kv', KEY = 'state', LS = 'copa-god-gamer-state';
-  var VERSION = 1;
+  var VERSION = 2;
 
   function uid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
+  /* Baralho padrão. Campos além do texto:
+   *  first:    pode sair no 1º minitorneio (false para cartas que dependem do ranking)
+   *  especial: o que o app faz sozinho — 'pontos' (vencedor/perdedor ganham pts), 'ira' (vencedor rouba 1 do líder),
+   *            'profecia' (palpites da plateia valem ±1), 'arena' (gira a roleta de jogos), 'dobro' (puxa mais duas)
+   *  pts:      {win, lose} para especial 'pontos'
+   *  sorteio:  {itens: [...], qtd: n, porJogador: bool} — o app sorteia na hora (botão, letra...) */
+  var LETRAS = 'A B C D E F G H I J K L M N O P R S T V Z'.split(' ');
   var DEFAULT_CARDS = [
-    ['Controle Trocado', 'Os dois jogadores trocam de controle antes da partida. Sem reclamar.', 'comum', '🎮'],
-    ['Pick do Inimigo', 'Cada jogador escolhe o personagem (ou time, carro, deck...) do adversário.', 'rara', '😈'],
-    ['Narrador Oficial', 'Quem perdeu a última partida narra esta ao vivo, com emoção de final de campeonato.', 'comum', '🎙️'],
-    ['Voto de Silêncio', 'Proibido falar durante a partida. Quem falar perde 1 ponto na copa.', 'rara', '🤐'],
-    ['Torcida Organizada', 'A plateia escolhe o personagem de um dos jogadores (sorteiem qual).', 'comum', '📣'],
-    ['Sangue Frio', 'Vencer esta partida vale +1 ponto extra na copa.', 'rara', '🩸'],
-    ['Pacto Sombrio', 'O vencedor desta partida ganha +2 pontos, o perdedor perde 1.', 'epica', '🕯️'],
-    ['Escudo Divino', 'O jogador com menos pontos na copa não perde pontos por cartas nesta partida e ganha +1 se vencer.', 'epica', '🛡️'],
-    ['Mão Fraca', 'Um jogador sorteado joga com a mão não dominante no lado principal do controle.', 'rara', '🫲'],
-    ['Botão Proibido', 'Cada jogador escolhe um botão que o adversário não pode usar.', 'comum', '🚫'],
-    ['Troca de Lados', 'Os jogadores trocam de lugar no sofá (e de porta/lado da tela, se houver).', 'comum', '🔁'],
-    ['Aquecimento de Guerreiro', 'Antes da partida, os dois fazem 10 polichinelos. A plateia conta.', 'comum', '💪'],
-    ['Nada Acontece', 'Feijoada. Vida que segue.', 'comum', '🍲'],
-    ['Profecia', 'Antes da partida, a plateia aposta em quem vence. Quem errar o palpite... só passa vergonha mesmo.', 'comum', '🔮'],
-    ['Ira dos Deuses', 'O vencedor desta partida rouba 1 ponto de quem estiver em 1º no ranking (se não for ele mesmo).', 'lendaria', '⚡'],
-    ['Ressurreição', 'Se o jogador sorteado perder esta partida, pode exigir revanche imediata. Vale o resultado da revanche.', 'lendaria', '🔥']
+    { name: 'Pick do Inimigo', effect: 'Cada jogador escolhe o personagem (ou time, carro, deck...) do adversário.', rarity: 'rara', emoji: '😈' },
+    { name: 'Narrador Oficial', effect: 'Quem perdeu a última partida narra esta ao vivo, com emoção de final de campeonato.', rarity: 'comum', emoji: '🎙️' },
+    { name: 'Torcida Organizada', effect: 'A plateia escolhe o personagem do jogador mais bem colocado na copa (entre os dois desta partida).', rarity: 'comum', emoji: '📣', first: false },
+    { name: 'Pacto Sombrio', effect: 'O vencedor desta partida ganha +2 pontos na copa e o perdedor perde 1.', rarity: 'epica', emoji: '🕯️', especial: 'pontos', pts: { win: 2, lose: -1 } },
+    { name: 'Botão Proibido', effect: 'Um botão é sorteado e fica proibido para os dois jogadores durante a partida.', rarity: 'comum', emoji: '🚫', sorteio: { itens: ['A', 'B', 'X', 'Y', 'L', 'R', 'ZL', 'ZR'], qtd: 1 } },
+    { name: 'Aquecimento de Guerreiro', effect: 'Antes da partida, os dois fazem 10 polichinelos. A plateia conta.', rarity: 'comum', emoji: '💪' },
+    { name: 'Profecia', effect: 'Antes da partida, cada guerreiro da plateia crava quem vai vencer. Quem acertar ganha 1 ponto na copa; quem errar perde 1.', rarity: 'rara', emoji: '🔮', especial: 'profecia' },
+    { name: 'Ira dos Deuses', effect: 'O vencedor desta partida rouba 1 ponto de quem estiver em 1º na copa (se não for ele mesmo). Empate no topo: todos os líderes perdem 1.', rarity: 'lendaria', emoji: '⚡', especial: 'ira', first: false },
+    { name: 'Melhor de Três', effect: 'Esta partida vira melhor de 3: leva quem vencer duas.', rarity: 'rara', emoji: '3️⃣' },
+    { name: 'Mudança de Arena', effect: 'Esta partida é disputada em outro jogo, sorteado agora na roleta.', rarity: 'epica', emoji: '🎡', especial: 'arena' },
+    { name: 'Tudo Aleatório', effect: 'Personagens, fases, mapas, carros, armas: o que o jogo deixar sortear, vai no aleatório.', rarity: 'comum', emoji: '🎲' },
+    { name: 'Espelho', effect: 'Um personagem sorteado (pelo aleatório do jogo) é usado pelos dois jogadores.', rarity: 'comum', emoji: '🪞' },
+    { name: 'O Pior Mapa', effect: 'Jogadores e plateia entram em consenso sobre o pior mapa (fase, pista, arena...) deste jogo. A partida é nele.', rarity: 'rara', emoji: '🗺️' },
+    { name: 'Caos em Dobro', effect: 'Sozinha, esta carta não faz nada: puxe mais duas e aplique as duas. Se uma contrariar a outra, vale a primeira.', rarity: 'lendaria', emoji: '🃏', especial: 'dobro' },
+    { name: 'Sopa de Letrinhas', effect: 'Uma letra é sorteada para cada jogador: só vale escolher personagem (ou time, carro...) cujo nome comece com ela. Se não houver nenhum, vale a letra seguinte.', rarity: 'rara', emoji: '🔤', sorteio: { itens: LETRAS, qtd: 2, porJogador: true } },
+    { name: 'Técnico de Sofá', effect: 'Cada jogador escolhe alguém da plateia para ser seu técnico, que pode gritar instruções a partida inteira. O resto da plateia fica quieta.', rarity: 'comum', emoji: '📋' },
+    { name: 'Pick do Pé-Frio', effect: 'Quem está em último na copa (e não joga esta partida) escolhe os personagens dos dois jogadores.', rarity: 'rara', emoji: '🥶', first: false },
+    { name: 'Only English', effect: 'Durante a partida, os dois jogadores só podem falar em inglês. Escapou português, a plateia vaia.', rarity: 'comum', emoji: '🇺🇸' },
+    { name: 'Era das Máquinas', effect: 'Se o jogo permitir, entra um CPU no nível mais difícil. Vence quem terminar à frente do outro humano.', rarity: 'epica', emoji: '🤖' },
+    { name: 'Classe Sorteada', effect: 'A plateia define uma categoria (pesados, vilões, velozes, animais...) e os dois só podem escolher dentro dela.', rarity: 'comum', emoji: '🏷️' },
+    { name: 'Veto Duplo', effect: 'Antes de escolher, cada jogador veta 2 personagens (ou times, carros...) para o adversário.', rarity: 'comum', emoji: '⛔' },
+    { name: 'Modo Turbo', effect: 'Se o jogo tiver opção de velocidade (turbo, 200cc, modo rápido...), a partida é na mais rápida.', rarity: 'comum', emoji: '⏩' },
+    { name: 'Convocação', effect: 'Se o jogo permitir mais gente, cada jogador convoca alguém da plateia para jogar em dupla com ele. O resultado vale para os dois guerreiros da partida.', rarity: 'rara', emoji: '📯' },
+    { name: 'Regra da Casa', effect: 'A plateia inventa, por maioria, uma restrição que vale para os dois (sem pular, sem itens, só um botão de ataque...).', rarity: 'rara', emoji: '📜' },
+    { name: 'Nostalgia', effect: 'A partida vai para o modo, fase ou personagem mais clássico do jogo: o original, o primeiro da lista, o das antigas.', rarity: 'comum', emoji: '📼' }
   ];
+  // Cartas do baralho antigo (versão 1) que saíram na versão 2.
+  var REMOVIDAS_V2 = ['Controle Trocado', 'Voto de Silêncio', 'Sangue Frio', 'Escudo Divino', 'Mão Fraca', 'Troca de Lados', 'Nada Acontece', 'Ressurreição'];
+
+  function newCard(c) {
+    return { id: uid('c'), name: c.name, effect: c.effect, rarity: c.rarity, emoji: c.emoji, image: null, active: true,
+             first: c.first !== false, especial: c.especial || '', pts: c.pts ? { win: c.pts.win, lose: c.pts.lose } : null,
+             sorteio: c.sorteio ? { itens: c.sorteio.itens.slice(), qtd: c.sorteio.qtd, porJogador: !!c.sorteio.porJogador } : null };
+  }
 
   function defaults() {
     return {
@@ -32,7 +56,7 @@
       settings: { sfx: true, volume: 0.7, reduced: false, rarityWeights: { comum: 60, rara: 25, epica: 12, lendaria: 3 } },
       participants: [],
       games: [],
-      cards: DEFAULT_CARDS.map(function (c) { return { id: uid('c'), name: c[0], effect: c[1], rarity: c[2], emoji: c[3], image: null, active: true }; }),
+      cards: DEFAULT_CARDS.map(newCard),
       cups: [],
       activeCupId: null
     };
@@ -57,8 +81,37 @@
     s = s || {};
     Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; });
     Object.keys(d.settings).forEach(function (k) { if (s.settings[k] === undefined) s.settings[k] = d.settings[k]; });
+    if ((s.version || 1) < 2) baralhoV2(s);
+    s.cards.forEach(function (c) {   // cartas criadas antes dos campos novos
+      if (c.first === undefined) c.first = true;
+      if (c.especial === undefined) c.especial = '';
+      if (c.pts === undefined) c.pts = null;
+      if (c.sorteio === undefined) c.sorteio = null;
+    });
     s.version = VERSION;
     return s;
+  }
+
+  /* Versão 2 do baralho: sai o que o dono da copa não quis, as que ficaram ganham texto e regras novas e entram as
+   * cartas novas. Cartas criadas pelo usuário (nomes fora do baralho padrão) ficam como estão. O diário do caos guarda
+   * nome e emoji de cada carta jogada, para o histórico continuar legível mesmo depois de a carta sair do baralho. */
+  function baralhoV2(s) {
+    var porId = {};
+    s.cards.forEach(function (c) { porId[c.id] = c; });
+    (s.cups || []).forEach(function (cup) { (cup.tournaments || []).forEach(function (t) { (t.chaos || []).forEach(function (x) {
+      var c = porId[x.cardId]; if (c && !x.name) { x.name = c.name; x.emoji = c.emoji; }
+    }); }); });
+    s.cards = s.cards.filter(function (c) { return REMOVIDAS_V2.indexOf(c.name) < 0; });
+    DEFAULT_CARDS.forEach(function (def) {
+      var c = s.cards.find(function (x) { return x.name === def.name; }), n = newCard(def);
+      if (!c) { s.cards.push(n); return; }
+      ['effect', 'rarity', 'first', 'especial', 'pts', 'sorteio'].forEach(function (k) { c[k] = n[k]; });
+    });
+    var ordem = DEFAULT_CARDS.map(function (x) { return x.name; });
+    s.cards.sort(function (a, b) {   // padrão na ordem do baralho, as do usuário no fim
+      var ia = ordem.indexOf(a.name), ib = ordem.indexOf(b.name);
+      return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+    });
   }
 
   function load() {
@@ -70,7 +123,12 @@
       });
     }).catch(function () {
       try { return JSON.parse(localStorage.getItem(LS)); } catch (e) { return null; }
-    }).then(function (s) { state = migrate(s || defaults()); return state; });
+    }).then(function (s) {
+      var velho = s && (s.version || 1) < VERSION;
+      state = migrate(s || defaults());
+      if (velho) save();   // grava já migrado
+      return state;
+    });
   }
 
   /* Várias abas/janelas abertas ao mesmo tempo: cada gravação avisa as outras, que recarregam o estado. Sem isso, a
@@ -141,6 +199,6 @@
     importJSON: importJSON, reset: reset, imageFromFile: imageFromFile, onChange: function (f) { listeners.push(f); },
     onRemote: function (f) { remoteCbs.push(f); },
     flushPending: function () { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; return writeNow(); } },
-    defaults: defaults
+    defaults: defaults, migrate: migrate
   };
 })(window);
