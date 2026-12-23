@@ -170,7 +170,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
           return { id: x[1], name: x[0], effect: 'texto antigo', rarity: 'comum', emoji: '🔥', image: x[0] === 'Pick do Inimigo' ? 'data:img' : null, active: true };
         }) };
       var mg = Store.migrate(velho), mn = mg.cards.map(function (c) { return c.name; });
-      assert(mg.version === 5, 'migração marca a versão atual (5)');
+      assert(mg.version === 6, 'migração marca a versão atual (6)');
       assert(mg.cards.filter(function (c) { return c.name === 'Técnico de Sofá'; })[0].sorteio.plateia, 'de 1 direto para 3: Técnico já sorteia da plateia');
       assert(mn.indexOf('Controle Trocado') < 0 && mn.indexOf('Nada Acontece') < 0, 'migração apaga as cartas que saíram');
       assert(mn.indexOf('Minha Carta') === mn.length - 1, 'carta criada pelo usuário continua, no fim do baralho');
@@ -283,11 +283,11 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       function cartaV(nome, eff) { return { id: 'c-' + nome.length, name: nome, effect: eff, rarity: 'comum', emoji: '🇺🇸', image: null, active: true, first: true, especial: '', pts: null, sorteio: null }; }
       var e4 = vN(3, [cartaV('Only English', EN3)]).cards[0];
       var m45 = vN(4, [cartaV('Nostalgia', 'x'), cartaV('Only English', EN3), cartaV('Minha', 'y')]);
-      assert(m45.version === 5 && m45.cards.map(function (c) { return c.name; }).join() === 'Only English,Minha', 'versão 4 → 5: a Nostalgia salva sai, o resto fica');
+      assert(m45.version === 6 && m45.cards.map(function (c) { return c.name; }).join() === 'Only English,Minha', 'versão 4 → 5: a Nostalgia salva sai, o resto fica');
       assert(e4.especial === 'penalidade' && e4.multa === 1 && e4.effect === oe.effect, 'versão 3 → 4: Only English ganha a penalidade e o texto novo');
       assert(vN(3, [cartaV('Only English', 'Meu texto')]).cards[0].effect === 'Meu texto', 'versão 3 → 4: texto editado fica');
       var m24 = vN(2, [cartaV('Only English', EN3), cartaV('Técnico de Sofá', 'x')]);
-      assert(m24.version === 5 && m24.cards[0].especial === 'penalidade' && m24.cards[1].sorteio.plateia, 'versão 2 → 4 aplica as duas atualizações');
+      assert(m24.version === 6 && m24.cards[0].especial === 'penalidade' && m24.cards[1].sorteio.plateia, 'versão 2 → 4 aplica as duas atualizações');
       var kE = copaCom(cup.participantIds.slice(0, 6)), tE = kE.t, rE = B.resolve(tE.bracket), mE = B.nextMatch(tE.bracket, rE), oE = rE[mE.id];
       var eE = { id: 'kE', matchId: mE.id, cardId: oe.id, name: oe.name, emoji: oe.emoji, especial: 'penalidade', multa: 1, at: 0 };
       tE.chaos.push(eE);
@@ -317,7 +317,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       function v2(eff) { return Store.migrate({ version: 2, settings: {}, participants: [], games: [], cups: [], activeCupId: null,
         cards: [{ id: 'c-ts', name: 'Técnico de Sofá', effect: eff, rarity: 'comum', emoji: '📋', image: 'data:x', active: true, first: true, especial: '', pts: null, sorteio: null }] }); }
       var m2 = v2(TEC2), c2 = m2.cards[0];
-      assert(m2.version === 5 && c2.sorteio.plateia && c2.effect === tec.effect && c2.id === 'c-ts' && c2.image === 'data:x', 'versão 2 → atual: Técnico ganha o sorteio e o texto novo, mantém id e imagem');
+      assert(m2.version === 6 && c2.sorteio.plateia && c2.effect === tec.effect && c2.id === 'c-ts' && c2.image === 'data:x', 'versão 2 → atual: Técnico ganha o sorteio e o texto novo, mantém id e imagem');
       assert(m2.cards.length === 1, 'versão 2 → 3 não mexe no resto do baralho');
       var m3 = v2('Meu texto'); assert(m3.cards[0].effect === 'Meu texto' && m3.cards[0].sorteio.plateia, 'texto editado pelo usuário fica; o sorteio muda');
       var origSI = window.setInterval, origCI = window.clearInterval;
@@ -352,6 +352,41 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       assert(a3.e.sorteio.length === 1 && [a3.o.p1, a3.o.p2].indexOf(a3.e.sorteio[0].pid) < 0, 'plateia de 1: só o primeiro jogador ganha técnico');
       var k2 = copaCom(ids8.slice(0, 2)); tecnicoEm(k2.cup, k2.t);
       assert(/ninguém na plateia/.test(document.querySelector('.modal').textContent) && !document.querySelector('.modal .sorteio button'), 'sem plateia: avisa e não sorteia');
+      fecharJanelas();
+
+      // Botão Proibido: rerrolar
+      var bp = cartaPorNome('Botão Proibido');
+      assert(bp.sorteio.rerrolar === true, 'Botão Proibido permite rerrolar');
+      var m56 = vN(5, [cartaV('Botão Proibido', 'x'), cartaV('Sopa de Letrinhas', 'y')]);
+      m56.cards[0].sorteio = null;   // sem sorteio salvo: não inventa um
+      var m56b = vN(5, [Object.assign(cartaV('Botão Proibido', 'x'), { sorteio: { itens: ['A', 'B'], qtd: 1 } }), Object.assign(cartaV('Sopa de Letrinhas', 'y'), { sorteio: { itens: ['A'], qtd: 2, porJogador: true } })]);
+      assert(m56b.version === 6 && m56b.cards[0].sorteio.rerrolar && !m56b.cards[1].sorteio.rerrolar, 'versão 5 → 6: só o Botão Proibido ganha o rerrolar');
+      var kB = copaCom(ids8), rB = B.resolve(kB.t.bracket), mB = B.nextMatch(kB.t.bracket, rB);
+      var eB = { id: 'kB', matchId: mB.id, cardId: bp.id, name: bp.name, emoji: bp.emoji, especial: '', at: 0 };
+      kB.t.chaos.push(eB);
+      App.showChaos({ cup: kB.cup, tour: kB.t, match: mB }); sortearAgora();
+      assert(eB.sorteio && eB.sorteio.length === 1 && document.querySelector('.modal .sorteado.grande'), 'botão sorteado aparece em tamanho grande');
+      function rerrolar() {
+        window.setInterval = function (fn) { var parar = false; window.clearInterval = function () { parar = true; }; while (!parar) fn(); return 0; };
+        try { [].filter.call(document.querySelectorAll('.modal button'), function (b) { return /Rerrolar/.test(b.textContent); })[0].click(); }
+        finally { window.setInterval = origSI; window.clearInterval = origCI; }
+      }
+      var vistos = [eB.sorteio[0].item];
+      for (var rr = 0; rr < 7; rr++) {
+        rerrolar();
+        var novo = eB.sorteio[0].item;
+        if (vistos.indexOf(novo) >= 0) throw new Error('falhou: rerrolar repetiu um botão descartado (' + novo + ' em ' + vistos + ')');
+        vistos.push(novo);
+      }
+      log.push('ok: 7 rerrolagens: nunca volta um botão descartado (passou pelos 8)');
+      rerrolar();
+      assert(eB.sorteio.length === 1 && bp.sorteio.itens.indexOf(eB.sorteio[0].item) >= 0, 'todos descartados: volta a sortear da lista inteira');
+      assert(/Descartados/.test(document.querySelector('.modal').textContent), 'mostra os botões descartados');
+      fecharJanelas();
+      var kT = copaCom(ids8), rT = B.resolve(kT.t.bracket), mT = B.nextMatch(kT.t.bracket, rT);
+      kT.t.chaos.push({ id: 'kT', matchId: mT.id, cardId: tec.id, name: tec.name, emoji: tec.emoji, especial: '', at: 0 });
+      App.showChaos({ cup: kT.cup, tour: kT.t, match: mT }); sortearAgora();
+      assert(!/Rerrolar/.test(document.querySelector('.modal').textContent), 'carta sem a opção não mostra rerrolar');
       fecharJanelas();
       document.getElementById('erros').insertAdjacentHTML('beforebegin', '<div id="e2e" style="position:fixed;top:80px;left:20px;right:20px;z-index:99998;background:#063;color:#fff;font:14px monospace;white-space:pre-wrap;padding:10px">CARTAS OK\n' + log.join('\n') + '</div>');
       relatar('CARTAS OK (' + log.length + ' verificações)');
@@ -525,6 +560,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
     palcofinal: function () { palcoAte('final'); },
     palcogf: function () { palcoAte('gf'); },
     notificacao: function () { cupBase(8); location.hash = '#/copa'; window.__depois = function () { UI.toast('🦓 ZEBRA! Lilith (7º) derrubou Arthas (1º)!', 60000); UI.toast('Minitorneio reaberto: os pontos dele saíram do ranking até terminar de novo.', 60000); }; },
+    botao2: function () { cartaNaPartida('Botão Proibido', function (e) { e.sorteio = [{ item: 'ZL', quem: null }]; e.rejeitados = ['R']; }); },
     // ---- cartas do caos (versão 2 do baralho) ----
     // Revela uma carta escolhida pelo nome numa partida pronta, sem a animação de virar (para a captura sair estável).
     // Monta a entrada à mão e abre "ver a carta" da partida.

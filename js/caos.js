@@ -278,13 +278,16 @@
     var max = sd.plateia ? itens.length : Infinity;
     var qtd = Math.min(max, porJ ? 2 : Math.max(1, Math.min(itens.length, Number(sd.qtd) || 1)));
     var quem = porJ ? (o ? [o.p1, o.p2] : [null, null]) : [];
+    var grande = !porJ && qtd === 1 ? '.grande' : '';   // um item só (o botão proibido): bem grande
     function texto(rs) {
       return rs.map(function (r, i) { return porJ ? (r.quem ? App.pname(r.quem) : 'Jogador ' + (i + 1)) + ': ' + r.item : r.item; }).join('  ·  ');
     }
     function escolher() {
-      var pool = itens.map(function (x, k) { return k; }), out = [];
+      var todos = itens.map(function (x, k) { return k; }), fora = e.rejeitados || [];
+      var livres = todos.filter(function (k) { return fora.indexOf(itens[k]) < 0; });
+      var pool = livres.length >= qtd ? livres : todos, out = [];   // rerrolar: o que foi descartado não volta (se ainda sobrar o bastante)
       for (var i = 0; i < qtd; i++) {
-        if (!pool.length) pool = itens.map(function (x, k) { return k; });   // lista menor que o pedido: aí pode repetir (nunca na plateia: qtd já foi limitada)
+        if (!pool.length) pool = todos.slice();   // lista menor que o pedido: aí pode repetir (nunca na plateia: qtd já foi limitada)
         var k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], r = { item: itens[k], quem: porJ ? quem[i] : null };
         if (pids) r.pid = pids[k];
         out.push(r);
@@ -293,19 +296,28 @@
     }
     function desenhar() {
       UI.clear(wrap);
-      if (e.sorteio) { wrap.appendChild(h('div.sorteado.flame-text', texto(e.sorteio))); return; }
+      if (e.sorteio) {
+        wrap.appendChild(h('div.sorteado.flame-text' + grande, texto(e.sorteio)));
+        if (sd.rerrolar) wrap.appendChild(h('button.ghost.rerrolar', { type: 'button', title: 'Não serve? (não tem efeito no jogo, não existe, é ruim demais...) Sorteia outro.', on: { click: function () {
+          e.rejeitados = (e.rejeitados || []).concat(e.sorteio.map(function (r) { return r.item; }));
+          e.sorteio = null; App.save(); rodar();
+        } } }, '🔄 Rerrolar'));
+        if (e.rejeitados && e.rejeitados.length) wrap.appendChild(h('div.small.muted', 'Descartado' + (e.rejeitados.length > 1 ? 's' : '') + ': ' + e.rejeitados.join(', ')));
+        return;
+      }
       if (!qtd) { wrap.appendChild(h('p.small.muted', 'Não há ninguém na plateia para sortear.')); return; }
       if (porJ && qtd < 2) wrap.appendChild(h('p.small.muted', 'Só há uma pessoa na plateia: ela fica com o primeiro jogador.'));
-      wrap.appendChild(h('button.gold', { type: 'button', on: { click: function () {
-        var vis = h('div.sorteado.rolando', '…'), n = 0;
-        UI.clear(wrap).appendChild(vis);
-        var timer = setInterval(function () {
-          vis.textContent = texto(escolher()); Sfx.tick(900 + Math.random() * 300);
-          if (++n < 12) return;
-          clearInterval(timer);
-          e.sorteio = escolher(); App.save(); desenhar(); Sfx.boom(); Fx.burstAt(wrap, { count: 60, power: 7, hue: 40 });
-        }, 75);
-      } } }, '🎲 Sortear' + (porJ ? ' (um para cada)' : qtd > 1 ? ' ' + qtd : '')));
+      wrap.appendChild(h('button.gold', { type: 'button', on: { click: rodar } }, '🎲 Sortear' + (porJ ? ' (um para cada)' : qtd > 1 ? ' ' + qtd : '')));
+    }
+    function rodar() {
+      var vis = h('div.sorteado.rolando' + grande, '…'), n = 0;
+      UI.clear(wrap).appendChild(vis);
+      var timer = setInterval(function () {
+        vis.textContent = texto(escolher()); Sfx.tick(900 + Math.random() * 300);
+        if (++n < 12) return;
+        clearInterval(timer);
+        e.sorteio = escolher(); App.save(); desenhar(); Sfx.boom(); Fx.burstAt(wrap, { count: 60, power: 7, hue: 40 });
+      }, 75);
     }
     desenhar();
     return wrap;

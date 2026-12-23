@@ -32,7 +32,8 @@ ou em outro PC.
     botão para acusar quem quebrar a regra, que perde pontos uma vez só por partida (Only English);
   - **um sorteio na hora:** uma lista de itens que o app sorteia ao revelar (o botão proibido, uma letra para cada
     jogador...) ou, com "sortear entre a plateia", quem não joga a partida, sem repetir ninguém (os técnicos do
-    Técnico de Sofá);
+    Técnico de Sofá); com "permitir rerrolar", um botão sorteia de novo sem repetir o que foi descartado (Botão
+    Proibido, para quando o botão não faz nada no jogo);
   - **"pode sair no 1º minitorneio":** desmarcado nas cartas que dependem do ranking.
 
   Cada partida tem uma carta só (Caos em Dobro traz as duas extras). Os pontos das cartas entram quando o resultado

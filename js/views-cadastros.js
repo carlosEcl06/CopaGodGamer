@@ -164,13 +164,14 @@
     var sQtd = h('input', { type: 'number', min: 1, step: 1, value: d.sorteio ? d.sorteio.qtd || 1 : 1, style: { width: '80px' } });
     var sPorJ = h('input', { type: 'checkbox', checked: !!(d.sorteio && d.sorteio.porJogador) });
     var sPlat = h('input', { type: 'checkbox', checked: !!(d.sorteio && d.sorteio.plateia) });
+    var sRer = h('input', { type: 'checkbox', checked: !!(d.sorteio && d.sorteio.rerrolar) });
     var preview = h('div');
     function upd() {
       d.name = name.value || 'Sem nome'; d.effect = eff.value; d.emoji = emoji.value; d.rarity = rar.value; d.active = act.checked;
       d.first = first.checked; d.especial = esp.value;
       d.pts = esp.value === 'pontos' ? { win: Number(ptW.value) || 0, lose: Number(ptL.value) || 0 } : null;
       var itens = sItens.value.split(/[,;\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
-      d.sorteio = itens.length || sPlat.checked ? { itens: sPlat.checked ? [] : itens, qtd: Math.max(1, Number(sQtd.value) || 1), porJogador: sPorJ.checked, plateia: sPlat.checked } : null;
+      d.sorteio = itens.length || sPlat.checked ? { itens: sPlat.checked ? [] : itens, qtd: Math.max(1, Number(sQtd.value) || 1), porJogador: sPorJ.checked, plateia: sPlat.checked, rerrolar: sRer.checked } : null;
       sItens.disabled = sPlat.checked;
       ptsBox.style.display = esp.value === 'pontos' ? '' : 'none';
       d.multa = esp.value === 'penalidade' ? Math.max(1, Math.round(Number(multaIn.value) || 1)) : null;
@@ -178,7 +179,7 @@
       sQtd.disabled = sPorJ.checked;
       UI.clear(preview).appendChild(App.cardEl(d));
     }
-    [name, eff, emoji, rar, act, first, esp, ptW, ptL, multaIn, sItens, sQtd, sPorJ, sPlat].forEach(function (x) { x.addEventListener('input', upd); x.addEventListener('change', upd); });
+    [name, eff, emoji, rar, act, first, esp, ptW, ptL, multaIn, sItens, sQtd, sPorJ, sPlat, sRer].forEach(function (x) { x.addEventListener('input', upd); x.addEventListener('change', upd); });
     var body = h('form', { on: { submit: function (e) {
         e.preventDefault(); upd(); d.name = name.value.trim();
         if (!d.name) { UI.toast('Dê um nome à carta.'); return; }
@@ -192,7 +193,7 @@
           h('div.row', h('div', h('label', 'Raridade'), rar), h('div', h('label', 'Emoji (sem imagem)'), emoji)),
           h('label', 'O que o app faz sozinho'), esp, ptsBox, multaBox,
           h('label', 'Sortear na hora (opcional)'), sItens,
-          h('div.row', h('div', h('label', 'Quantos'), sQtd), h('label.check', { style: { marginTop: '26px' } }, sPorJ, 'Um para cada jogador'), h('label.check', { style: { marginTop: '26px' } }, sPlat, 'Sortear entre a plateia')),
+          h('div.row', h('div', h('label', 'Quantos'), sQtd), h('label.check', { style: { marginTop: '26px' } }, sPorJ, 'Um para cada jogador'), h('label.check', { style: { marginTop: '26px' } }, sPlat, 'Sortear entre a plateia'), h('label.check', { style: { marginTop: '26px' } }, sRer, 'Permitir rerrolar')),
           h('p.small.muted', 'Itens separados por vírgula. Ao revelar a carta aparece um botão que sorteia (um botão do controle, uma letra...). Com “Sortear entre a plateia” a lista é ignorada: sai quem não joga a partida, sem repetir ninguém.'),
           h('label', 'Imagem'), UI.imagePicker(d.image, function (x) { d.image = x; upd(); }, { w: '150px', h: '100px', max: 512 }),
           h('label.check', act, 'Ativa no baralho'),

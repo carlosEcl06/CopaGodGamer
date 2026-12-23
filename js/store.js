@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   var DB = 'copa-god-gamer', STORE = 'kv', KEY = 'state', LS = 'copa-god-gamer-state';
-  var VERSION = 5;
+  var VERSION = 6;
 
   function uid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
@@ -23,7 +23,7 @@
     { name: 'Narrador Oficial', effect: 'Quem perdeu a última partida narra esta ao vivo, com emoção de final de campeonato.', rarity: 'comum', emoji: '🎙️' },
     { name: 'Torcida Organizada', effect: 'A plateia escolhe o personagem do jogador mais bem colocado na copa (entre os dois desta partida).', rarity: 'comum', emoji: '📣', first: false },
     { name: 'Pacto Sombrio', effect: 'O vencedor desta partida ganha +2 pontos na copa e o perdedor perde 1.', rarity: 'epica', emoji: '🕯️', especial: 'pontos', pts: { win: 2, lose: -1 } },
-    { name: 'Botão Proibido', effect: 'Um botão é sorteado e fica proibido para os dois jogadores durante a partida.', rarity: 'comum', emoji: '🚫', sorteio: { itens: ['A', 'B', 'X', 'Y', 'L', 'R', 'ZL', 'ZR'], qtd: 1 } },
+    { name: 'Botão Proibido', effect: 'Um botão é sorteado e fica proibido para os dois jogadores durante a partida.', rarity: 'comum', emoji: '🚫', sorteio: { itens: ['A', 'B', 'X', 'Y', 'L', 'R', 'ZL', 'ZR'], qtd: 1, rerrolar: true } },
     { name: 'Aquecimento de Guerreiro', effect: 'Antes da partida, os dois fazem 10 polichinelos. A plateia conta.', rarity: 'comum', emoji: '💪' },
     { name: 'Profecia', effect: 'Antes da partida, cada guerreiro da plateia crava quem vai vencer. Quem acertar ganha 1 ponto na copa; quem errar perde 1.', rarity: 'rara', emoji: '🔮', especial: 'profecia' },
     { name: 'Ira dos Deuses', effect: 'O vencedor desta partida rouba 1 ponto de quem estiver em 1º na copa (se não for ele mesmo). Empate no topo: todos os líderes perdem 1.', rarity: 'lendaria', emoji: '⚡', especial: 'ira', first: false },
@@ -50,7 +50,7 @@
   function newCard(c) {
     return { id: uid('c'), name: c.name, effect: c.effect, rarity: c.rarity, emoji: c.emoji, image: null, active: true,
              first: c.first !== false, especial: c.especial || '', multa: c.multa || null, pts: c.pts ? { win: c.pts.win, lose: c.pts.lose } : null,
-             sorteio: c.sorteio ? { itens: c.sorteio.itens.slice(), qtd: c.sorteio.qtd, porJogador: !!c.sorteio.porJogador, plateia: !!c.sorteio.plateia } : null };
+             sorteio: c.sorteio ? { itens: c.sorteio.itens.slice(), qtd: c.sorteio.qtd, porJogador: !!c.sorteio.porJogador, plateia: !!c.sorteio.plateia, rerrolar: !!c.sorteio.rerrolar } : null };
   }
 
   function defaults() {
@@ -90,6 +90,9 @@
       if (s.version < 4) englishV4(s);
     }
     if ((s.version || 1) < 5) s.cards = s.cards.filter(function (c) { return c.name !== 'Nostalgia'; });   // versão 5: a Nostalgia saiu (o diário guarda o nome)
+    if ((s.version || 1) < 6) s.cards.forEach(function (c) {   // versão 6: o Botão Proibido pode rerrolar
+      if (c.name === 'Botão Proibido' && c.sorteio) c.sorteio.rerrolar = true;
+    });
     s.cards.forEach(function (c) {   // cartas criadas antes dos campos novos
       if (c.first === undefined) c.first = true;
       if (c.especial === undefined) c.especial = '';
