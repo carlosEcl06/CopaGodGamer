@@ -5,8 +5,8 @@
 <title>Copa God Gamer — cenas de teste</title>
 <link rel="stylesheet" href="../css/style.css">
 <style>#erros { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99999; background: #b00; color: #fff; font: 14px monospace; white-space: pre-wrap; padding: 8px; }
-#erros:empty { display: none; }
-*, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }</style>
+#erros:empty { display: none; }</style>
+<style id="sem-animacao">*, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }</style>
 <script>
 /* Abre o app com dados montados para uma cena e mostra qualquer erro de JavaScript na tela.
  * Uso: cenas.html?cena=bracket  (ver a lista em CENAS). Sem IndexedDB: tudo síncrono, para a captura de tela
@@ -14,6 +14,17 @@
 window.__erros = [];
 window.onerror = function (msg, src, line, col, err) { __erros.push(msg + ' @ ' + (src || '').split('/').pop() + ':' + line); show(); };
 function show() { var e = document.getElementById('erros'); if (e) e.textContent = __erros.join('\n'); }
+// &auditar=1: liga as animações de volta e procura efeitos que fazem barras de rolagem piscarem (ver auditarRolagem).
+window.AUDITAR = /[?&]auditar=1/.test(location.search);
+if (AUDITAR) {
+  document.getElementById('sem-animacao').remove();
+  // servida por tests/servidor.py: segura o "load" (e a captura) até a auditoria terminar e mandar o relatório
+  if (location.protocol === 'http:') document.write('<img src="/lento?ms=1500" hidden alt="">');
+}
+function relatar(txt) {
+  if (location.protocol !== 'http:') return;
+  var x = new XMLHttpRequest(); x.open('POST', '/relatorio', false); try { x.send(txt); } catch (e) {}
+}
 Object.defineProperty(window, 'indexedDB', { value: undefined });
 try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
 </script>
@@ -37,10 +48,90 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
 (function () {
   // Congela a coroa flutuante no ponto mais alto/girado e confere que a janela não ganha rolagem horizontal.
   function coroaNoPico() {
+    if (AUDITAR) return;   // a auditoria testa a animação de verdade
     var cr = document.querySelector('.modal .crown'), md = cr && cr.closest('.modal');
     if (!cr) { __erros.push('coroa não encontrada'); show(); return; }
     cr.style.animation = 'none'; cr.style.transform = 'translateY(-12px) rotate(4deg)';   // = 50% do @keyframes float
     if (md.scrollWidth > md.clientWidth) { __erros.push('coroa no pico cria rolagem horizontal: ' + md.scrollWidth + ' > ' + md.clientWidth); show(); }
+  }
+
+  /* Auditoria de rolagem. Dispara os efeitos da cena (tremor, carta virando, revelação da roleta, aviso), pausa todas
+   * as animações e transições e avança cada uma em 25 quadros, medindo cada área com rolagem (a página e todo elemento
+   * com overflow auto/scroll). Falha se algum quadro faz aparecer rolagem que não existe com a animação parada, ou seja,
+   * uma barra que piscaria na tela. Também confere os efeitos de hover e o tamanho dos canvas de efeitos. */
+  function provocar() {
+    Fx.shake();
+    var st = document.querySelector('.modal .stage'); if (st) Fx.shake(st);
+    var fl = document.querySelector('.flip'); if (fl) fl.classList.add('done');
+    var md = document.querySelector('.modal');
+    var alvo = md && [].filter.call(md.querySelectorAll('div'), function (d) { return d.style.minHeight === '120px'; })[0];
+    if (alvo) alvo.appendChild(UI.h('div.reveal-title.flame-text', 'Corrida de Kart'));
+    UI.toast('Aviso de teste');
+  }
+  function desc(e) {
+    if (!e) return '?';
+    if (e === document.scrollingElement) return 'página';
+    if (e.type === 'pseudoElement' || e.pseudoElement) return 'pseudo';
+    return e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).join('.') : '');
+  }
+  function auditarRolagem() {
+    var scrollers = [document.scrollingElement].concat([].filter.call(document.querySelectorAll('body *'), function (e) {
+      var cs = getComputedStyle(e); return /auto|scroll/.test(cs.overflowX + ' ' + cs.overflowY);
+    }));
+    // eixos em que uma barra pode aparecer (auto/scroll); a página usa o overflow do html ou, se visible, o do body
+    function eixos(s) {
+      var cs = getComputedStyle(s);
+      if (s === document.scrollingElement) {
+        var hs = getComputedStyle(document.documentElement);
+        cs = (hs.overflowX === 'visible' && hs.overflowY === 'visible') ? getComputedStyle(document.body) : hs;
+        return [!/hidden|clip/.test(cs.overflowX), !/hidden|clip/.test(cs.overflowY)];
+      }
+      return [/auto|scroll/.test(cs.overflowX), /auto|scroll/.test(cs.overflowY)];
+    }
+    var podem = scrollers.map(eixos);
+    function flags() { return scrollers.map(function (s, i) { return [podem[i][0] && s.scrollWidth > s.clientWidth, podem[i][1] && s.scrollHeight > s.clientHeight]; }); }
+    var anims = document.getAnimations().filter(function (a) { return a.effect && a.effect.target; });
+    function rest(a) { var t = a.effect.getComputedTiming(); a.currentTime = t.iterations === Infinity ? 0 : t.endTime; }
+    anims.forEach(function (a) { a.pause(); rest(a); });
+    var base = flags(), probs = [], vistos = [], amostras = 0;
+    function comparar(o) {
+      var f = flags();
+      f.forEach(function (x, i) {
+        ['horizontal', 'vertical'].forEach(function (eixo, k) {
+          if (x[k] && !base[i][k]) {
+            var sc = scrollers[i], msg = o + ' → rolagem ' + eixo + ' em ' + desc(sc) + (k ? ' (' + sc.scrollHeight + ' > ' + sc.clientHeight + ')' : ' (' + sc.scrollWidth + ' > ' + sc.clientWidth + ')');
+            var chave = o + eixo + desc(sc); if (vistos.indexOf(chave) < 0) { vistos.push(chave); probs.push(msg); }   // uma linha por efeito
+          }
+        });
+      });
+    }
+    anims.forEach(function (a) {
+      var t = a.effect.getComputedTiming(), d = t.duration, ini = t.delay || 0;
+      var nome = (a.animationName || (a.transitionProperty ? 'transição ' + a.transitionProperty : 'animação')) + ' em ' + desc(a.effect.target);
+      for (var i = 0; i <= 24; i++) { a.currentTime = ini + d * i / 24; amostras++; comparar(nome); }
+      rest(a);
+    });
+    [['.ccard', 'translateY(-4px) rotate(-1deg)'], ['.tile', 'translateY(-3px)']].forEach(function (x) {
+      [].forEach.call(document.querySelectorAll(x[0]), function (e) { var old = e.style.transform; e.style.transform = x[1]; comparar('hover de ' + x[0]); e.style.transform = old; });
+    });
+    // a página longa continua rolando e o topo continua grudado (o body com overflow: clip não pode atrapalhar)
+    var se = document.scrollingElement, hd = document.querySelector('header.top');
+    var altApp = document.getElementById('app').getBoundingClientRect().height;
+    if (!document.querySelector('.modal') && altApp > se.clientHeight + 200) {
+      if (!eixos(se)[1]) probs.push('página longa sem barra de rolagem vertical');
+      if (se.scrollHeight < altApp - 1) probs.push('conteúdo cortado: página rola ' + se.scrollHeight + ' px de ' + Math.round(altApp));
+      scrollTo(0, 200);
+      if (Math.round(scrollY) < 199) probs.push('página longa não rola (scrollY=' + scrollY + ')');
+      if (hd && hd.offsetParent && Math.abs(hd.getBoundingClientRect().top) > 1) probs.push('topo não ficou grudado ao rolar');
+      scrollTo(0, 0);
+    }
+    ['embers', 'fx'].forEach(function (id) {
+      var r = document.getElementById(id).getBoundingClientRect(), de = document.documentElement;
+      if (r.width > de.clientWidth + 0.5 || r.height > de.clientHeight + 0.5) probs.push('canvas #' + id + ' maior que a tela: ' + Math.round(r.width) + '×' + Math.round(r.height) + ' > ' + de.clientWidth + '×' + de.clientHeight);
+    });
+    relatar(probs.length ? 'FALHA ' + cena + ':\n  ' + probs.join('\n  ') : 'ok    ' + cena + ': ' + anims.length + ' animações, ' + amostras + ' quadros, ' + scrollers.length + ' áreas de rolagem');
+    if (probs.length) { __erros.push('ROLAGEM PISCANDO (' + cena + '):\n' + probs.join('\n')); show(); }
+    else document.getElementById('erros').insertAdjacentHTML('beforebegin', '<div id="rolagem-ok" style="position:fixed;bottom:0;left:0;right:0;z-index:99998;background:#063;color:#fff;font:14px monospace;padding:8px">ROLAGEM OK (' + cena + '): ' + anims.length + ' animações, ' + amostras + ' quadros, ' + scrollers.length + ' áreas de rolagem</div>');
   }
   var B = Bracket, cena = (location.search.match(/cena=([\w-]+)/) || [])[1] || 'inicio';
   var seed = 7; function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
@@ -100,6 +191,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       window.__depois = function () { var r = B.resolve(t.bracket); var m = B.playOrder(t.bracket).filter(function (x) { return r[x.id].state === 'ready'; })[0];
         App.drawCard({ cup: c, tour: t, match: m });
         setTimeout(function () { if (/Ajuste de pontos/.test(document.body.innerText) || document.querySelector(".modal input[type=number]")) { __erros.push('painel de ajuste ainda aparece'); show(); } }, 50); }; },
+    janela: function () { cupBase(4); location.hash = '#/guerreiros'; window.__depois = function () { UI.confirm('Remover a carta Pacto Sombrio?', 'Ela sai do baralho desta e das próximas copas.', 'Remover', true); }; },
     campeao: function () { var c = cupBase(8); var t = tour(c, 'g0', 999); location.hash = '#/torneio/t0'; window.__depois = function () { App.celebrate(c, t); coroaNoPico(); }; },
     coroacao: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); tour(c, 'g4', 999); location.hash = '#/ranking'; window.__depois = function () { App.coronation(c); coroaNoPico(); }; },
     config: function () { cupBase(4); location.hash = '#/config'; },
@@ -201,6 +293,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
     try { if (window.__depois) Promise.resolve(window.__depois()).catch(function (e) { __erros.push('depois: ' + e.message + '\n' + e.stack); show(); }); } catch (e) { __erros.push('depois: ' + e.message + '\n' + e.stack); show(); }
   };
   App.start();
+  if (AUDITAR) setTimeout(function () { try { provocar(); auditarRolagem(); } catch (e) { __erros.push('auditoria: ' + e.message + '\n' + e.stack); show(); } }, 30);
   window.addEventListener('load', show);
 })();
 </script>

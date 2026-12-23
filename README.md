@@ -102,6 +102,10 @@ Testes:
   - `cena=e2e` faz um teste de ponta a ponta pela interface: cria a copa no formulário, clica os vencedores de dois
     minitorneios até o fim e desfaz resultados.
   - `sh tests/shot.sh <cenas>` captura as cenas com o Firefox headless em `tests/_capturas/`.
+- `sh tests/auditar-rolagem.sh [cenas]`: abre as cenas com as animações ligadas, avança cada efeito (tremor, carta
+  virando, título da roleta, coroa, entradas) quadro a quadro e falha se algum fizer uma barra de rolagem piscar.
+  Confere também que a página longa rola e o topo fica grudado. Rode com `W=1920 H=1400` para simular uma tela alta,
+  onde as páginas são curtas e o problema aparece mais.
 - `tests/abas.html` (servido por `python3 tests/servidor.py . 8644`): confere que duas janelas abertas ao mesmo tempo
   ficam sincronizadas, sem uma apagar o que a outra fez.
 

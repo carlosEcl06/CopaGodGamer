@@ -48,7 +48,7 @@
   /* Modal. content: elemento; opts: {wide, bare, onClose, closable}. Devolve {close, el}. */
   function modal(content, opts) {
     opts = opts || {};
-    var box = h('div.modal' + (opts.bare ? '.bare' : '.panel') + (opts.wide ? '.wide' : ''), content);
+    var box = h('div.modal' + (opts.bare ? '.bare' : '.panel') + (opts.wide ? '.wide' : ''), h('div.modal-in', content));
     var bg = h('div.modal-bg', box);
     function close(v) {
       if (!bg.parentNode) return;
