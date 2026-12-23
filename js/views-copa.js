@@ -519,6 +519,15 @@
         h('div.panel', h('h3', 'Grande Final'), h('div.bracket', F))));
     }
     v.appendChild(h('p.small.muted', { style: { marginTop: '12px' } }, 'Clique no nome de quem venceu. ↺ desfaz um resultado. As partidas numeradas seguem uma ordem sugerida de jogo.'));
+    if ((t.chaos || []).length) {   // diário do caos: as cartas jogadas neste minitorneio, em ordem
+      v.appendChild(h('div.panel', { style: { marginTop: '16px' } }, h('h3', '🎴 Diário do caos'),
+        h('div.row', { style: { flexWrap: 'wrap', gap: '10px' } }, t.chaos.map(function (x, n) {
+          var c = App.card(x.cardId), mm = br.matches.find(function (q) { return q.id === x.matchId; }), oo = mm ? res[mm.id] : null;
+          return h('div.badge' + (c && c.rarity === 'lendaria' ? '.gold' : ''), { title: c ? c.effect : '' },
+            (n + 1) + '. ' + (c ? (c.emoji || '🎴') + ' ' + c.name : 'carta apagada') +
+            (oo && oo.p1 && oo.p2 ? ' — ' + App.pname(oo.p1) + ' × ' + App.pname(oo.p2) : ''));
+        }))));
+    }
   }
 
   /* Depois de mudar um resultado: encerra (ou reabre) o minitorneio e a copa. */

@@ -82,12 +82,25 @@
         h('div.row', { style: { marginTop: '6px' } }, UI.avatar(App.p(best)), h('div', h('b', App.pname(best)), h('div.flame-text', { style: { fontFamily: 'var(--font-title)', fontSize: '28px' } }, fmt(st[best])))));
     }
     v.appendChild(h('div.grid.g4',
-      rec('👑 Mais vezes God Gamer', function (x) { return x.gg; }, function (x) { return x.gg + ' título(s)'; }),
-      rec('🏅 Mais minitorneios', function (x) { return x.mini; }, function (x) { return x.mini + ' vencido(s)'; }),
+      rec('👑 Mais vezes God Gamer', function (x) { return x.gg; }, function (x) { return x.gg + (x.gg > 1 ? ' títulos' : ' título'); }),
+      rec('🏅 Mais minitorneios', function (x) { return x.mini; }, function (x) { return x.mini + (x.mini > 1 ? ' vencidos' : ' vencido'); }),
       rec('⚔ Mais vitórias', function (x) { return x.w; }, function (x) { return x.w + ' vitórias'; }),
       rec('🎯 Melhor aproveitamento', function (x) { return x.rate; }, function (x) { return x.rate + '% (' + x.w + '-' + x.l + ')'; }, 5),
       rec('🔥 Rei da repescagem', function (x) { return x.lowerW; }, function (x) { return x.lowerW + ' vitórias na repescagem'; }),
-      rec('🏆 Rei das finais', function (x) { return x.finals; }, function (x) { return x.finals + ' finais vencidas'; })));
+      rec('🏆 Rei das finais', function (x) { return x.finals; }, function (x) { return x.finals + (x.finals > 1 ? ' finais vencidas' : ' final vencida'); })));
+
+    // cartas do caos mais sorteadas
+    var cc = {}, totalC = 0;
+    s.cups.forEach(function (c) { (c.tournaments || []).forEach(function (t) { (t.chaos || []).forEach(function (x) { cc[x.cardId] = (cc[x.cardId] || 0) + 1; totalC++; }); }); });
+    var topC = Object.keys(cc).filter(App.card).sort(function (a, b) { return cc[b] - cc[a]; }).slice(0, 6);
+    if (topC.length) {
+      v.appendChild(h('div', { style: { height: '18px' } }));
+      v.appendChild(h('div.panel', h('h3', '🎴 Cartas do caos mais sorteadas (' + totalC + ' no total)'),
+        h('div.row', { style: { flexWrap: 'wrap', gap: '14px', alignItems: 'flex-start' } }, topC.map(function (id) {
+          return h('div.center', { style: { width: '150px' } }, h('div', { style: { transform: 'scale(.62)', transformOrigin: 'top center', height: '150px' } }, App.cardEl(App.card(id))),
+            h('b', cc[id] + '×'));
+        }))));
+    }
 
     // maiores rivalidades: pares que mais se enfrentaram
     var pairs = {};
