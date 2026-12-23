@@ -739,7 +739,7 @@
           }), r.cards ? h('span.b', { title: 'Pontos de cartas do caos (Pacto Sombrio, Profecia...)' }, 'cartas: ' + (r.cards > 0 ? '+' : '') + UI.fmt(r.cards)) : null,
           r.adj ? h('span.b', 'ajustes: ' + (r.adj > 0 ? '+' : '') + UI.fmt(r.adj)) : null)),
         h('div.delta' + (mv > 0 ? '.up' : mv < 0 ? '.down' : ''), gained !== null ? '+' + UI.fmt(gained) + ' pts' : '', h('br'), mv > 0 ? '▲ ' + mv : mv < 0 ? '▼ ' + (-mv) : '',
-          live && live.pts[r.id] ? h('div.badge', { title: 'Vitórias e cartas do caos no minitorneio em andamento: já garantidas, entram no total quando ele terminar' }, '⚡ ' + (live.pts[r.id] > 0 ? '+' : '') + UI.fmt(live.pts[r.id]) + ' ao vivo') : null),
+          live && live.pts[r.id] ? h('div.badge', { title: 'Pontos do minitorneio em andamento até agora (vitórias e cartas do caos); entram no total quando ele terminar' }, '⚡ ' + (live.pts[r.id] > 0 ? '+' : '') + UI.fmt(live.pts[r.id]) + ' ao vivo') : null),
         h('div.total.flame-text', UI.fmt(r.total)), bar);
       row._bar = bar; row._w = Math.max(2, r.total / maxT * 100);
       return row;
@@ -747,7 +747,7 @@
     v.appendChild(listEl);
     if (live && Object.keys(live.pts).length) {
       var lg = App.g(live.tour.gameId);
-      v.insertBefore(h('p.small.muted', '⚡ Ao vivo: vitórias (e cartas do caos) já garantidas em ' + (lg ? lg.name : 'o minitorneio atual') + '. Os pontos de colocação entram quando ele terminar.'), listEl);
+      v.insertBefore(h('p.small.muted', '⚡ Ao vivo: pontos de vitórias e de cartas do caos (que podem ser negativos) já marcados em ' + (lg ? lg.name : 'o minitorneio atual') + '. Os pontos de colocação entram quando ele terminar.'), listEl);
     }
     if (!done) {
       if (live && Object.keys(live.pts).length) {   // nada encerrado ainda: ordena pelas vitórias ao vivo, sem posição oficial

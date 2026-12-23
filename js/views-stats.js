@@ -214,7 +214,7 @@
     var right = h('div.tv-rank', h('h2', { style: { marginTop: 0 } }, '🏆 Ranking'), done || anyLive ? st.map(function (r) {
       return h('div.rank-row.p' + r.pos, h('div.pos', r.pos + 'º'), UI.avatar(App.p(r.id)), h('div.who', h('div.name', App.pname(r.id))),
         h('div.delta.up', live && live.pts[r.id] ? '⚡ ' + (live.pts[r.id] > 0 ? '+' : '') + UI.fmt(live.pts[r.id]) : ''), h('div.total.flame-text', UI.fmt(r.total)));
-    }) : h('div.empty', 'Ninguém pontuou ainda.'), anyLive ? h('p.small.muted', '⚡ vitórias já garantidas no minitorneio atual') : null);
+    }) : h('div.empty', 'Ninguém pontuou ainda.'), anyLive ? h('p.small.muted', '⚡ pontos do minitorneio atual até agora: vitórias e cartas do caos (a colocação entra quando ele terminar)') : null);
     v.appendChild(h('div.tv', exit,
       h('div.tv-head', h('h1.flame-text.flame-anim', cup.name),
         h('div.muted', { style: { fontSize: 'clamp(18px, 2vw, 34px)', textAlign: 'right' } }, g ? '🎮 ' + g.name : '', h('br'), 'minitorneio ' + Math.min(done + (t ? 1 : 0), cup.numTournaments) + ' de ' + cup.numTournaments)),
