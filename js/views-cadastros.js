@@ -199,7 +199,11 @@
             if (!ok) return; s.cards.splice(s.cards.indexOf(c), 1); App.save(); m.close(); App.render();
           });
         } } }, 'Remover') : h('span'),
-        h('div.row', h('button.ghost', { type: 'button', on: { click: function () { m.close(); } } }, 'Cancelar'), h('button.fire', { type: 'submit' }, 'Salvar'))));
+        h('div.row',
+          h('button.gold', { type: 'button', title: 'Revela a carta como no sorteio, com o que ela faz sozinha (nada é gravado)', on: { click: function () {
+            upd(); App.drawCard({ carta: JSON.parse(JSON.stringify(d)) });
+          } } }, '👁 Prévia'),
+          h('button.ghost', { type: 'button', on: { click: function () { m.close(); } } }, 'Cancelar'), h('button.fire', { type: 'submit' }, 'Salvar'))));
     m = UI.modal(body, { wide: true });
     upd();
     setTimeout(function () { name.focus(); }, 30);

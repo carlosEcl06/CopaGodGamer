@@ -4,7 +4,7 @@
 # Uso: sh tests/auditar-rolagem.sh [cenas...]     (sem argumentos: todas as cenas com efeitos)
 D=$(cd "$(dirname "$0")" && pwd)
 PORTA=${PORTA:-8645}
-CENAS=${*:-"inicio demo salao2 cartas janela campeao coroacao palco carta roleta ranking chave chave6 telao aovivo stats perfil final profecia dobro arena botao editor chavecarta"}
+CENAS=${*:-"inicio demo salao2 cartas janela campeao coroacao palco carta roleta ranking chave chave6 telao aovivo stats perfil final profecia dobro arena botao editor chavecarta palco2 previa"}
 SAIDA=$(mktemp)
 PERFIL=$(mktemp -d)   # perfil novo a cada rodada: nada de arquivo velho em cache
 python3 "$D/servidor.py" "$D/.." "$PORTA" > "$SAIDA" 2>&1 &

@@ -114,7 +114,7 @@
    * carta dela em vez de sortear outra. */
   App.drawCard = function (ctx) {
     if (ctx && ctx.tour && ctx.match && principal(ctx.tour, ctx.match.id)) { App.showChaos(ctx); return; }
-    var c = sortear(ctx, [], null);
+    var c = ctx && ctx.carta ? ctx.carta : sortear(ctx, [], null);   // ctx.carta: prévia do editor, sem sortear
     if (!c) { UI.toast('Não há cartas ativas no baralho.'); return; }
     var e = registrar(ctx, c, null);
     var front = App.cardEl(c, true); front.classList.add('front');
@@ -124,7 +124,7 @@
     var lado = pn.children.length ? h('div.caos-lado', pn) : null;
     var some = [fim].concat(lado ? [lado] : []);
     some.forEach(function (x) { x.style.opacity = 0; x.style.transition = 'opacity .4s'; });
-    var m = UI.modal(h('div.center', h('h2.flame-text', { style: { fontFamily: 'var(--font-title)', fontSize: '44px' } }, 'Carta do Caos!'),
+    var m = UI.modal(h('div.center', h('h2.flame-text', { style: { fontFamily: 'var(--font-title)', fontSize: '44px' } }, ctx && ctx.carta ? 'Prévia da carta' : 'Carta do Caos!'),
       h('div.caos-layout', h('div.flip-wrap', flip), lado), fim),
       { bare: true, onClose: function () { if (ctx && ctx.after) ctx.after(); } });
     Sfx.whoosh(0.7);

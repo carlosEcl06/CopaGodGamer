@@ -278,6 +278,9 @@ button.acertou { box-shadow: 0 0 0 2px var(--ok); } button.errou { box-shadow: 0
 @keyframes slidein { from { transform: translateX(-60vw) skewX(-12deg); opacity: 0; } }
 @keyframes slidein-r { from { transform: translateX(60vw) skewX(12deg); opacity: 0; } }
 .stage .close { position: absolute; top: 16px; right: 16px; }
+.stage .venceu { margin-top: 18px; font-size: clamp(16px, 1.6vw, 22px); padding: 12px 28px; }
+.stage-carta { min-height: 52px; display: flex; justify-content: center; align-items: center; }
+.stage-chip { font-size: 18px; padding: 10px 22px; max-width: 80vw; }
 
 /* ---------- ranking ---------- */
 .rank-list { display: flex; flex-direction: column; gap: 10px; }

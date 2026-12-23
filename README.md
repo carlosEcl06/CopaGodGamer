@@ -34,7 +34,8 @@ ou em outro PC.
 
   Cada partida tem uma carta só (Caos em Dobro traz as duas extras). Os pontos das cartas entram quando o resultado
   da partida é marcado, aparecem ao vivo no ranking e saem se o resultado for desfeito. Clicar nas cartas de uma
-  partida, na chave, mostra a carta de novo (para marcar os palpites, por exemplo).
+  partida, na chave ou no palco, mostra a carta de novo (para marcar os palpites, por exemplo). O botão **👁 Prévia**
+  do editor revela a carta como num sorteio, para testar sem gravar nada.
 - **Copa:**
   - quantos minitorneios, quais guerreiros e quais jogos entram na roleta (com ou sem repetição);
   - tabela de pontos por colocação, com predefinições ou totalmente editável;
@@ -52,7 +53,10 @@ ou em outro PC.
   - clique em quem venceu, com placar opcional;
   - ↺ desfaz um resultado (e o que dependia dele);
   - ordem de jogo sugerida, com destaque para a próxima partida.
-- **Palco VS:** tela cheia de "fulano VS ciclano" para a TV, com sorteio automático de carta, se configurado.
+- **Palco VS:** tela cheia de "fulano VS ciclano" para a TV, aberta pela barra da próxima partida. Ela fica na tela
+  a partida inteira: mostra a carta do caos (botão de puxar só no modo manual; nos modos "toda partida" e "por chance"
+  ela sai sozinha, e a chance é sorteada uma vez por partida) e é nela que se marca o vencedor, com placar opcional.
+  ✕ ou Esc saem sem resultado.
 - **Pontuação automática:** colocação mais bônus por vitória, inclusive na repescagem e na final de reset. É a chance
   de ouro do underdog que volta pela lower e faz o comeback. Avanço por BYE não conta vitória.
 - **Ranking:**
@@ -115,6 +119,7 @@ Testes:
   - `sh tests/shot.sh <cenas>` captura as cenas com o Firefox headless em `tests/_capturas/`.
 - `tests/cenas.html?cena=cartaslogica`: regras das cartas: baralho, migração do baralho antigo, 1º minitorneio, uma
   carta por partida e os pontos de Profecia, Pacto Sombrio e Ira dos Deuses (inclusive desfazendo resultados).
+- `tests/cenas.html?cena=palcologica`: chave sem botões, carta conforme o modo, vencedor marcado no palco.
 - `sh tests/auditar-rolagem.sh [cenas]`: abre as cenas com as animações ligadas, avança cada efeito (tremor, carta
   virando, título da roleta, coroa, entradas) quadro a quadro e falha se algum fizer uma barra de rolagem piscar.
   Confere também que a página longa rola e o topo fica grudado. Rode com `W=1920 H=1400` para simular uma tela alta,

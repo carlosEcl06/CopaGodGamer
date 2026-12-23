@@ -315,6 +315,61 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
         App.drawCard({ cup: c, tour: t, match: m });
         setTimeout(function () { if (/Ajuste de pontos/.test(document.body.innerText) || document.querySelector(".modal input[type=number]")) { __erros.push('painel de ajuste ainda aparece'); show(); } }, 50); }; },
     janela: function () { cupBase(4); location.hash = '#/guerreiros'; window.__depois = function () { UI.confirm('Remover a carta Pacto Sombrio?', 'Ela sai do baralho desta e das próximas copas.', 'Remover', true); }; },
+    // Palco no modo "por chance" com carta já sorteada: sem botão de puxar, a carta vira etiqueta clicável.
+    palco2: function () { var c = cupBase(8); c.chaos.enabled = true; c.chaos.mode = 'chance'; var t = tour(c, 'g0', 3); location.hash = '#/torneio/t0';
+      window.__depois = function () { var r = B.resolve(t.bracket); var m = B.playOrder(t.bracket).filter(function (x) { return r[x.id].state === 'ready'; })[0];
+        var k = cartaPorNome('Melhor de Três'); t.chaos.push({ id: 'k1', matchId: m.id, cardId: k.id, name: k.name, emoji: k.emoji, at: 0 }); App.stage(c, t, m); }; },
+    // Prévia pelo editor de cartas.
+    previa: function () { cupBase(4); location.hash = '#/cartas'; window.__depois = function () { setTimeout(function () {
+      [].filter.call(document.querySelectorAll('.ccard'), function (x) { return /Sopa de Letrinhas/.test(x.textContent); })[0].click();
+      [].filter.call(document.querySelectorAll('.modal button'), function (b) { return /Prévia/.test(b.textContent); })[0].click();
+      document.querySelector('.modal .flip').classList.add('done');
+      [].forEach.call(document.querySelectorAll('.modal [style*="opacity"]'), function (x) { x.style.opacity = 1; });
+    }, 0); }; },
+    // Regras do palco: chave sem botões, carta conforme o modo, vencedor marcado no palco.
+    palcologica: function () { var c = cupBase(8); var t = tour(c, 'g2', 2); location.hash = '#/torneio/t0';
+      window.__depois = function () { setTimeout(function () {
+        var log = [], ok = true;
+        function assert(x, msg) { log.push((x ? 'ok: ' : 'FALHOU: ') + msg); if (!x) ok = false; }
+        function qa(sel) { return [].slice.call(document.querySelectorAll(sel)); }
+        function btns(re, root) { return qa((root || '') + ' button').filter(function (b) { return re.test(b.textContent); }); }
+        function prox() { var r = B.resolve(t.bracket); return B.playOrder(t.bracket).filter(function (x) { return r[x.id].state === 'ready'; })[0]; }
+        assert(!qa('.match .mtools button').some(function (b) { return /⚔|🎴/.test(b.textContent); }), 'chave sem botões de palco e carta');
+        var antes = qa('.match.next .slot')[0]; antes.click();
+        assert(!document.querySelector('.modal'), 'clicar no guerreiro da chave não marca mais vitória');
+        var shown = 0, orig = App.drawCard; App.drawCard = function () { shown++; };
+        // manual
+        c.chaos.enabled = true; c.chaos.mode = 'manual'; App.render();
+        assert(btns(/Carta do caos/, '.match.next, .panel').length > 0, 'barra da próxima partida tem carta no modo manual');
+        var m = prox(); App.stage(c, t, m);
+        assert(btns(/Carta do caos/, '.stage').length === 1, 'palco tem botão de carta no modo manual');
+        // chance
+        document.querySelector('.stage .close').click();
+        c.chaos.mode = 'chance'; c.chaos.chance = 100; App.render();
+        assert(btns(/Carta do caos/).length === 0, 'modo por chance: sem botão de carta na barra');
+        App.stage(c, t, m);
+        assert(btns(/Carta do caos/, '.stage').length === 0, 'modo por chance: palco sem botão de carta');
+        assert((t.chaosTried || []).indexOf(m.id) >= 0, 'modo por chance: tentativa registrada');
+        document.querySelector('.stage .close').click();
+        c.chaos.chance = 0; App.stage(c, t, m); document.querySelector('.stage .close').click();
+        assert(t.chaosTried.filter(function (x) { return x === m.id; }).length === 1, 'reabrir o palco não sorteia a chance de novo');
+        // vencedor no palco
+        c.chaos.enabled = false; App.drawCard = orig;
+        App.stage(c, t, m);
+        var o = B.resolve(t.bracket)[m.id];
+        qa('.stage .venceu')[1].click();
+        var f = document.querySelector('.modal form'); f.querySelector('input').value = '2x1'; f.requestSubmit();
+        var r = B.resolve(t.bracket)[m.id];
+        assert(r.state === 'done' && r.winner === o.p2, 'vitória marcada pelo palco');
+        assert(m.score === '1x2', 'placar guardado na ordem da chave');
+        assert(!document.querySelector('.stage'), 'palco fecha ao marcar o vencedor');
+        var m2 = prox(); App.stage(c, t, m2);
+        var ev = new KeyboardEvent('keydown', { key: 'Escape' }); document.dispatchEvent(ev);
+        assert(!document.querySelector('.stage') && B.resolve(t.bracket)[m2.id].state === 'ready', 'Esc sai do palco sem resultado');
+        relatar((ok ? 'PALCO OK' : 'PALCO FALHOU') + '\n' + log.join('\n'));
+        document.body.appendChild(Object.assign(document.createElement('pre'), { textContent: (ok ? 'PALCO OK\n' : 'PALCO FALHOU\n') + log.join('\n'),
+          style: 'position:fixed;inset:80px 20px auto;z-index:2000;background:' + (ok ? '#063' : '#900') + ';color:#fff;padding:10px;font:14px monospace' }));
+      }, 0); }; },
     // ---- cartas do caos (versão 2 do baralho) ----
     // Revela uma carta escolhida pelo nome numa partida pronta, sem a animação de virar (para a captura sair estável).
     // Monta a entrada à mão e abre "ver a carta" da partida.
@@ -387,9 +442,10 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
         }
         async function clickAll(t, label) {
           for (var n = 0; n < 60 && t.status !== 'finished'; n++) {
-            var slot = qa('.match.next .slot').filter(function (s) { return !s.classList.contains('tbd'); })[n % 2 ? 1 : 0] || qa('.match.next .slot')[0];
-            assert(slot, label + ': há partida a jogar (' + n + ')');
-            slot.click();
+            var palco = btn('Palco VS');
+            assert(palco, label + ': há partida a jogar (' + n + ')');
+            palco.click();
+            qa('.stage .venceu')[n % 2].click();
             var form = q('.modal form');
             q('input', form).value = '2x' + (n % 2);
             form.requestSubmit();

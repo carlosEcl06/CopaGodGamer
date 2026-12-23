@@ -90,7 +90,7 @@
 
     // caos
     var chaosOn = h('input', { type: 'checkbox', checked: d.chaos.enabled });
-    var chaosMode = h('select', h('option', { value: 'manual' }, 'Só quando alguém pedir (botão 🎴)'), h('option', { value: 'stage' }, 'Toda partida, ao abrir o palco VS'), h('option', { value: 'chance' }, 'Chance por partida, ao abrir o palco VS'));
+    var chaosMode = h('select', h('option', { value: 'manual' }, 'Só quando alguém pedir (botão 🎴 no palco)'), h('option', { value: 'stage' }, 'Toda partida, ao abrir o palco VS'), h('option', { value: 'chance' }, 'Chance por partida, ao abrir o palco VS'));
     chaosMode.value = d.chaos.mode;
     var chance = h('input', { type: 'number', min: 1, max: 100, value: d.chaos.chance || 50 });
     var noRep = h('input', { type: 'checkbox', checked: d.chaos.noRepeat });
@@ -436,7 +436,7 @@
         h('div.row', h('span.badge.gold', 'Próxima: ' + B.roundName(br, nextM)),
           UI.avatar(App.p(o.p1)), h('b', App.pname(o.p1)), h('span.flame-text', { style: { fontFamily: 'var(--font-metal)', fontSize: '30px' } }, 'VS'), h('b', App.pname(o.p2)), UI.avatar(App.p(o.p2))),
         h('div.row',
-          cup.chaos.enabled ? h('button.gold', { on: { click: function () { App.drawCard({ cup: cup, tour: t, match: nextM, after: App.render }); } } }, App.chaosMain(t, nextM.id) ? '🎴 Ver a carta' : '🎴 Carta do caos') : null,
+          cup.chaos.enabled && (cup.chaos.mode === 'manual' || App.chaosMain(t, nextM.id)) ? h('button.gold', { on: { click: function () { App.drawCard({ cup: cup, tour: t, match: nextM, after: App.render }); } } }, App.chaosMain(t, nextM.id) ? '🎴 Ver a carta' : '🎴 Carta do caos') : null,
           h('button.fire', { on: { click: function () { App.stage(cup, t, nextM); } } }, '⚔ Palco VS')))));
     }
 
@@ -450,10 +450,7 @@
         h('div.mhead', h('span', B.roundName(br, m)), h('span', num[m.id] ? '#' + num[m.id] : (o.state === 'skip' ? 'não precisou' : 'BYE'))),
         side(m, o, o.p1, 1), side(m, o, o.p2, 2),
         cards ? h('div.mcards', { title: 'Ver a carta desta partida', style: { cursor: 'pointer' }, on: { click: verCarta } }, cards) : null,
-        (o.state === 'ready' || o.state === 'done') ? h('div.mtools',
-          cup.chaos.enabled && o.state === 'ready' && !cards ? h('button.tiny.ghost', { title: 'Carta do caos', on: { click: function () { App.drawCard({ cup: cup, tour: t, match: m, after: App.render }); } } }, '🎴') : null,
-          o.state === 'ready' ? h('button.tiny.ghost', { title: 'Palco VS', on: { click: function () { App.stage(cup, t, m); } } }, '⚔') : null,
-          o.state === 'done' ? h('button.tiny.ghost', { title: 'Desfazer resultado', on: { click: function () { undo(m); } } }, '↺ desfazer') : null) : null);
+        o.state === 'done' ? h('div.mtools', h('button.tiny.ghost', { title: 'Desfazer resultado', on: { click: function () { undo(m); } } }, '↺ desfazer')) : null);
       return el;
     }
     function side(m, o, pid, n) {
@@ -461,44 +458,7 @@
       if (pid === B.BYE) return h('div.slot.tbd', h('div.avatar.sm', '–'), h('span.nm', 'BYE'));
       var cls = o.winner === pid && o.state !== 'skip' ? '.win' : (o.loser === pid ? '.lose' : '');
       var sc = m.score ? String(m.score).split(/[x×-]/)[n - 1] : null;
-      return h('div.slot' + cls, { title: o.state === 'ready' || o.state === 'done' ? 'Clique para dar a vitória' : '', on: { click: function () {
-        if (o.state === 'ready' || (o.state === 'done' && o.winner !== pid)) winModal(m, o, pid);
-      } } }, UI.avatar(App.p(pid), 'sm'), h('span.nm', App.pname(pid)), sc ? h('span.sc', sc.trim()) : null);
-    }
-    function winModal(m, o, pid) {
-      var other = pid === o.p1 ? o.p2 : o.p1;
-      var score = h('input', { type: 'text', placeholder: 'ex.: 2x1 (opcional)', value: '' });
-      var mm = UI.modal(h('form', { on: { submit: function (e) {
-          e.preventDefault(); mm.close();
-          var sc = score.value.trim();
-          if (sc && pid === o.p2) { var p = sc.split(/[x×-]/); if (p.length === 2) sc = p[1].trim() + 'x' + p[0].trim(); }   // placar sempre na ordem p1 x p2
-          commit(m, pid, sc || null);
-        } } },
-        h('h2', 'Vitória de ' + App.pname(pid) + '?'),
-        h('div.row', { style: { justifyContent: 'center', margin: '10px 0' } }, UI.avatar(App.p(pid), 'lg'), h('span.flame-text', { style: { fontFamily: 'var(--font-metal)', fontSize: '40px' } }, 'derrota'), UI.avatar(App.p(other))),
-        h('label', 'Placar (do vencedor primeiro)'), score,
-        h('div.row.end', { style: { marginTop: '14px' } }, h('button.ghost', { type: 'button', on: { click: function () { mm.close(); } } }, 'Cancelar'), h('button.fire', { type: 'submit' }, '🔥 Confirmar'))));
-      setTimeout(function () { score.focus(); }, 30);
-    }
-    function commit(m, pid, sc) {
-      var deps = B.downstream(br, m.id).filter(function (id) { return br.matches.find(function (x) { return x.id === id; }).res; });
-      function go() {
-        var wasFinished = t.status === 'finished';
-        var o = res[m.id], loser = pid === o.p1 ? o.p2 : o.p1;
-        B.setResult(br, m.id, pid, sc);
-        Sfx.boom(); Fx.burst(innerWidth / 2, innerHeight / 2, { count: 70, power: 8 });
-        afterChange(cup, t, wasFinished);
-        if (App.finishedCount(cup) && !wasFinished) {   // zebra: quem está bem atrás no ranking derruba alguém do topo
-          var st = App.standings(cup), pw = st.find(function (r) { return r.id === pid; }), pl = st.find(function (r) { return r.id === loser; });
-          if (pw && pl && pw.pos - pl.pos >= 3) setTimeout(function () { UI.toast('🦓 ZEBRA! ' + App.pname(pid) + ' (' + pw.pos + 'º) derrubou ' + App.pname(loser) + ' (' + pl.pos + 'º)!', 4000); Sfx.chord(110, 0.6); }, 400);
-        }
-        if (m.b === 'L' && br.format === 'double') {
-          var rr = B.resolve(br), lost = br.matches.filter(function (x) { return rr[x.id].state === 'done' && rr[x.id].loser === loser; }).length;
-          if (lost >= 2) setTimeout(function () { UI.toast('💀 ' + App.pname(loser) + ' está fora do torneio.', 3000); }, 700);
-        }
-      }
-      if (deps.length) UI.confirm('Mudar este resultado?', deps.length + ' resultado(s) seguinte(s) dependem dele e serão apagados.', 'Mudar mesmo assim', true).then(function (ok) { if (ok) go(); });
-      else go();
+      return h('div.slot' + cls, UI.avatar(App.p(pid), 'sm'), h('span.nm', App.pname(pid)), sc ? h('span.sc', sc.trim()) : null);
     }
     function undo(m) {
       var deps = B.downstream(br, m.id).filter(function (id) { return br.matches.find(function (x) { return x.id === id; }).res; });
@@ -519,7 +479,7 @@
         h('div.panel', h('h3', 'Repescagem'), L.length ? h('div.bracket-scroll', h('div.bracket', L)) : h('p.muted', 'Com dois guerreiros, quem perder a primeira vai direto para a final.')),
         h('div.panel', h('h3', 'Grande Final'), h('div.bracket', F))));
     }
-    v.appendChild(h('p.small.muted', { style: { marginTop: '12px' } }, 'Clique no nome de quem venceu. ↺ desfaz um resultado. As partidas numeradas seguem uma ordem sugerida de jogo.'));
+    v.appendChild(h('p.small.muted', { style: { marginTop: '12px' } }, 'Cada partida é jogada no ⚔ Palco VS: é lá que sai a carta do caos e que se marca quem venceu. ↺ desfaz um resultado. As partidas numeradas seguem uma ordem sugerida de jogo.'));
     if ((t.chaos || []).length) {   // diário do caos: as cartas jogadas neste minitorneio, em ordem
       v.appendChild(h('div.panel', { style: { marginTop: '16px' } }, h('h3', '🎴 Diário do caos'),
         h('div.row', { style: { flexWrap: 'wrap', gap: '10px' } }, t.chaos.filter(function (x) { return !x.parent; }).map(function (x, n) {
@@ -531,6 +491,31 @@
         }))));
     }
   }
+
+  /* Registra a vitória de `pid` na partida `m` (com placar opcional, na ordem p1 x p2). Usada pelo palco VS.
+   * Se outros resultados dependiam deste, pede confirmação antes de apagá-los. antes(): chamada logo antes de gravar. */
+  App.setWinner = function (cup, t, m, pid, sc, antes) {
+    var br = t.bracket, res = B.resolve(br);
+    var deps = B.downstream(br, m.id).filter(function (id) { return br.matches.find(function (x) { return x.id === id; }).res; });
+    function go() {
+      var wasFinished = t.status === 'finished';
+      var o = res[m.id], loser = pid === o.p1 ? o.p2 : o.p1;
+      if (antes) antes();
+      B.setResult(br, m.id, pid, sc);
+      Sfx.boom(); Fx.burst(innerWidth / 2, innerHeight / 2, { count: 70, power: 8 });
+      afterChange(cup, t, wasFinished);
+      if (App.finishedCount(cup) && !wasFinished) {   // zebra: quem está bem atrás no ranking derruba alguém do topo
+        var st = App.standings(cup), pw = st.find(function (r) { return r.id === pid; }), pl = st.find(function (r) { return r.id === loser; });
+        if (pw && pl && pw.pos - pl.pos >= 3) setTimeout(function () { UI.toast('🦓 ZEBRA! ' + App.pname(pid) + ' (' + pw.pos + 'º) derrubou ' + App.pname(loser) + ' (' + pl.pos + 'º)!', 4000); Sfx.chord(110, 0.6); }, 400);
+      }
+      if (m.b === 'L' && br.format === 'double') {
+        var rr = B.resolve(br), lost = br.matches.filter(function (x) { return rr[x.id].state === 'done' && rr[x.id].loser === loser; }).length;
+        if (lost >= 2) setTimeout(function () { UI.toast('💀 ' + App.pname(loser) + ' está fora do torneio.', 3000); }, 700);
+      }
+    }
+    if (deps.length) UI.confirm('Mudar este resultado?', deps.length + ' resultado(s) seguinte(s) dependem dele e serão apagados.', 'Mudar mesmo assim', true).then(function (ok) { if (ok) go(); });
+    else go();
+  };
 
   /* Depois de mudar um resultado: encerra (ou reabre) o minitorneio e a copa. */
   function afterChange(cup, t, wasFinished) {
@@ -564,26 +549,61 @@
   }
 
   /* ======================= palco VS ======================= */
+  /* O palco fica aberto durante a partida inteira: mostra os dois, a carta do caos e é nele que se marca o vencedor.
+   * Carta: no modo manual há o botão de puxar; nos modos "toda partida" e "por chance" ela sai sozinha (a chance é
+   * sorteada uma vez só por partida, para reabrir o palco não virar nova tentativa). Depois de sair, a carta fica
+   * como etiqueta clicável. ✕ ou Esc saem sem resultado. */
   App.stage = function (cup, t, m) {
+    var old = document.querySelector('.stage'); if (old) old.remove();
     var o = B.resolve(t.bracket)[m.id], g = App.g(t.gameId);
+    var ctx = { cup: cup, tour: t, match: m, after: function () { App.render(); cartaEl(); } };
+    var carta = h('div.stage-carta');
+    function cartaEl() {
+      carta.innerHTML = '';
+      var lbl = App.chaosLabel(t, m.id);
+      if (lbl) carta.appendChild(h('button.ghost.stage-chip', { title: 'Ver a carta desta partida', on: { click: function () { App.showChaos(ctx); } } }, '🎴 ' + lbl));
+      else if (cup.chaos.enabled && cup.chaos.mode === 'manual') carta.appendChild(h('button.gold', { on: { click: function () { App.drawCard(ctx); } } }, '🎴 Carta do caos'));
+    }
+    function fighter(pid, lado) {
+      return h('div.fighter' + lado, UI.avatar(App.p(pid), 'xl'), h('div.fname.flame-text', App.pname(pid)),
+        h('button.fire.venceu', { on: { click: function () { vitoria(pid); } } }, '🏆 Venceu'));
+    }
     var el = h('div.stage',
-      h('button.close.ghost', { on: { click: function () { el.remove(); } } }, '✕'),
+      h('button.close.ghost', { title: 'Sair do palco sem resultado (Esc)', on: { click: sair } }, '✕'),
       h('div.round', (g ? g.name + ' · ' : '') + B.roundName(t.bracket, m)),
-      h('div.duel',
-        h('div.fighter', UI.avatar(App.p(o.p1), 'xl'), h('div.fname.flame-text', App.pname(o.p1))),
-        h('div.vsbig.flame-text.flame-anim', 'VS'),
-        h('div.fighter.r', UI.avatar(App.p(o.p2), 'xl'), h('div.fname.flame-text', App.pname(o.p2)))),
-      h('div.row', { style: { justifyContent: 'center' } },
-        cup.chaos.enabled ? h('button.gold', { on: { click: function () { App.drawCard({ cup: cup, tour: t, match: m, after: App.render }); } } }, App.chaosMain(t, m.id) ? '🎴 Ver a carta' : '🎴 Carta do caos') : null,
-        h('button.fire', { on: { click: function () { el.remove(); } } }, 'Lutar! ⚔')));
+      h('div.duel', fighter(o.p1, ''), h('div.vsbig.flame-text.flame-anim', 'VS'), fighter(o.p2, '.r')),
+      carta);
+    cartaEl();
+    function sair() { el.remove(); document.removeEventListener('keydown', key); }
+    function key(e) { if (e.key === 'Escape' && !document.querySelector('.modal-bg')) sair(); }
+    function vitoria(pid) {
+      var other = pid === o.p1 ? o.p2 : o.p1;
+      var score = h('input', { type: 'text', placeholder: 'ex.: 2x1 (opcional)', value: '' });
+      var mm = UI.modal(h('form', { on: { submit: function (e) {
+          e.preventDefault(); mm.close();
+          var sc = score.value.trim();
+          if (sc && pid === o.p2) { var p = sc.split(/[x×-]/); if (p.length === 2) sc = p[1].trim() + 'x' + p[0].trim(); }   // placar sempre na ordem p1 x p2
+          App.setWinner(cup, t, m, pid, sc || null, sair);
+        } } },
+        h('h2', 'Vitória de ' + App.pname(pid) + '?'),
+        h('div.row', { style: { justifyContent: 'center', margin: '10px 0' } }, UI.avatar(App.p(pid), 'lg'), h('span.flame-text', { style: { fontFamily: 'var(--font-metal)', fontSize: '40px' } }, 'derrota'), UI.avatar(App.p(other), 'lg')),
+        h('label', 'Placar (do vencedor primeiro)'), score,
+        h('div.row.end', { style: { marginTop: '14px' } }, h('button.ghost', { type: 'button', on: { click: function () { mm.close(); } } }, 'Cancelar'), h('button.fire', { type: 'submit' }, '🔥 Confirmar'))));
+      setTimeout(function () { score.focus(); }, 30);
+    }
     document.body.appendChild(el);
+    document.addEventListener('keydown', key);
     Sfx.whoosh(0.6);
     setTimeout(function () { Sfx.boom(true); Fx.burst(innerWidth / 2, innerHeight / 2, { count: 160, power: 13 }); Fx.shake(el); }, 650);
-    var auto = cup.chaos.enabled && (cup.chaos.mode === 'stage' || (cup.chaos.mode === 'chance' && Math.random() * 100 < cup.chaos.chance));
-    var already = !!App.chaosMain(t, m.id);
-    if (auto && !already) setTimeout(function () { App.drawCard({ cup: cup, tour: t, match: m, after: App.render }); }, 1900);
-    function key(e) { if (e.key === 'Escape') { el.remove(); document.removeEventListener('keydown', key); } }
-    document.addEventListener('keydown', key);
+    if (cup.chaos.enabled && !App.chaosMain(t, m.id)) {
+      var tentou = t.chaosTried || (t.chaosTried = []), sai = false;
+      if (cup.chaos.mode === 'stage') sai = true;
+      else if (cup.chaos.mode === 'chance' && tentou.indexOf(m.id) < 0) {
+        tentou.push(m.id); App.save();
+        sai = Math.random() * 100 < cup.chaos.chance;
+      }
+      if (sai) setTimeout(function () { if (el.isConnected) App.drawCard(ctx); }, 1900);
+    }
   };
 
   /* ======================= campeão do minitorneio ======================= */
