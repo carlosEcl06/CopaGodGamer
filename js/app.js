@@ -115,7 +115,7 @@
       h('h1.flame-text.flame-anim', 'COPA GOD GAMER'),
       h('div.tag', '⚔  Onde lendas são forjadas no fogo  ⚔')));
     v.appendChild(h('div.rune-line'));
-    var stats = h('div.grid.g4',
+    var stats = h('div.grid', { style: { gridTemplateColumns: 'repeat(4, 1fr)' } },
       stat(s.participants.length, 'guerreiros'), stat(s.games.length, 'jogos no arsenal'),
       stat(s.cards.filter(function (c) { return c.active; }).length, 'cartas do caos'),
       stat(s.cups.filter(function (c) { return c.status === 'finished'; }).length, 'copas encerradas'));
@@ -146,6 +146,24 @@
       v.appendChild(h('div.row', { style: { justifyContent: 'center', marginTop: '16px' } },
         h('button.ghost', { on: { click: function () { App.demo(); } } }, 'Carregar dados de exemplo para testar')));
     }
+    // último God Gamer coroado
+    var last = s.cups.filter(function (c) { return c.status === 'finished' && c.championId && App.p(c.championId); }).slice(-1)[0];
+    if (last && last !== cup) {
+      v.appendChild(h('div', { style: { height: '20px' } }));
+      v.appendChild(h('div.panel.center', h('div.small.muted', '👑 ÚLTIMO GOD GAMER · ' + last.name.toUpperCase()),
+        h('div.row', { style: { justifyContent: 'center', marginTop: '8px' } }, UI.avatar(App.p(last.championId), 'lg'),
+          h('div.flame-text', { style: { fontFamily: 'var(--font-title)', fontSize: '52px' } }, App.pname(last.championId)))));
+    }
+    // como funciona
+    var steps = [['🛡', 'Guerreiros', 'Cadastre quem vai jogar, com foto.', '#/guerreiros'], ['🎮', 'Jogos', 'Monte o arsenal que vai para a roleta.', '#/jogos'],
+      ['🎡', 'Copa', 'Escolha quantos minitorneios e a pontuação. A roda sorteia os jogos, um por vez.', '#/copa'],
+      ['⚔', 'Batalhas', 'Chave com repescagem, cartas do caos e ranking ao fim de cada minitorneio.', '#/ranking']];
+    v.appendChild(h('div', { style: { height: '20px' } }));
+    v.appendChild(h('div.grid', { style: { gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' } }, steps.map(function (x, i) {
+      return h('div.panel.tile', { on: { click: function () { App.go(x[3]); } } },
+        h('div.row', h('span', { style: { fontSize: '34px' } }, x[0]), h('div', h('div.small.muted', 'PASSO ' + (i + 1)), h('h3', { style: { margin: 0 } }, x[1]))),
+        h('p.small.muted', { style: { marginBottom: 0 } }, x[2]));
+    })));
   });
   function stat(n, l) { return h('div.stat', h('div.n.flame-text', String(n)), h('div.l', l)); }
 

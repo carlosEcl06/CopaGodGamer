@@ -85,6 +85,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
     ranking: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999);
       c.adjustments.push({ id: 'a1', pid: 'p3', points: 2, reason: 'Carta: Pacto Sombrio', tIndex: 1 }); location.hash = '#/ranking'; },
     final: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); tour(c, 'g4', 999); location.hash = '#/historico'; },
+    salao2: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); tour(c, 'g4', 999); c.status = 'finished'; c.championId = App.standings(c)[0].id; Store.state.activeCupId = null; location.hash = '#/'; },
     roleta: function () { var c = cupBase(8); location.hash = '#/copa'; setTimeout(function () {}, 0); window.__depois = function () { App.roulette(c); }; },
     palco: function () { var c = cupBase(8); var t = tour(c, 'g0', 3); location.hash = '#/torneio/t0';
       window.__depois = function () { var r = B.resolve(t.bracket); var m = B.playOrder(t.bracket).filter(function (x) { return r[x.id].state === 'ready'; })[0]; App.stage(c, t, m); }; },
