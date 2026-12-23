@@ -19,11 +19,13 @@
     ira: 'O vencedor rouba 1 ponto do líder da copa',
     profecia: 'Profecia: palpites da plateia valem +1 / −1',
     arena: 'Mudança de arena: gira a roleta de jogos',
-    dobro: 'Puxa mais duas cartas e aplica as duas'
+    dobro: 'Puxa mais duas cartas e aplica as duas',
+    penalidade: 'Penalidade: botão para acusar quem quebrar a regra'
   };
   var MARCAS = { ira: '⚡ rouba do líder', profecia: '🔮 palpites valem pontos', arena: '🎡 gira a roleta', dobro: '🎴🎴 puxa mais duas' };
 
   function temSorteio(c) { var sd = c && c.sorteio; return !!(sd && (sd.plateia || (sd.itens && sd.itens.length))); }
+  function multa(c) { var n = Number(c && c.multa); return n > 0 ? n : 1; }
   function sinal(n) { n = Number(n) || 0; return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n); }
   App.sinal = sinal;
 
@@ -31,6 +33,7 @@
   App.cardTags = function (c) {
     var t = [];
     if (c.especial === 'pontos' && c.pts) t.push('± vencedor ' + sinal(c.pts.win) + ' · perdedor ' + sinal(c.pts.lose));
+    else if (c.especial === 'penalidade') t.push('🚨 quem quebrar a regra: −' + multa(c));
     else if (MARCAS[c.especial]) t.push(MARCAS[c.especial]);
     if (temSorteio(c)) t.push(c.sorteio.plateia ? '🎲 sorteia da plateia' : '🎲 sorteia na hora');
     if (c.first === false) t.push('⏳ a partir do 2º minitorneio');
@@ -55,6 +58,8 @@
     if (g) s += ' → ' + g.name;
     if (x.sorteio && x.sorteio.length) s += ': ' + x.sorteio.map(function (r) { return r.quem ? App.pname(r.quem) + (r.pid ? ': ' : ' ') + r.item : r.item; }).join(', ');
     if (x.palpites) { var n = Object.keys(x.palpites).length; if (n) s += ' (' + n + (n > 1 ? ' palpites)' : ' palpite)'); }
+    var ac = x.acusados ? Object.keys(x.acusados).filter(function (k) { return x.acusados[k]; }) : [];
+    if (ac.length) s += ' (🚨 ' + ac.map(App.pname).join(', ') + ')';
     return s;
   };
   /* Texto das cartas de uma partida (cartão da partida na chave). */
@@ -111,6 +116,7 @@
               especial: c.especial || '', at: Date.now() };
     if (pai) { e.parent = pai.id; e.ordem = ordem; }
     if (c.especial === 'pontos') e.pts = { win: Number(c.pts && c.pts.win) || 0, lose: Number(c.pts && c.pts.lose) || 0 };
+    if (c.especial === 'penalidade') e.multa = multa(c);
     if (c.especial === 'ira' && ctx && ctx.cup) {
       var st = App.standings(ctx.cup), topo = st.filter(function (r) { return r.pos === 1; });
       e.lideres = topo.length < st.length ? topo.map(function (r) { return r.id; }) : [];   // todos empatados: não há líder
@@ -175,10 +181,35 @@
         : (ctx && ctx.cup ? '⚡ Ninguém está sozinho no topo da copa: não há de quem roubar.' : '⚡ Numa partida da copa, o app tira o ponto do líder sozinho.')));
     }
     if (e.especial === 'profecia') box.appendChild(profecia(ctx, e, o, decidida));
+    if (e.especial === 'penalidade') box.appendChild(penalidade(ctx, e, o, decidida));
     if (e.especial === 'arena') box.appendChild(arena(ctx, e));
     if (temSorteio(c)) box.appendChild(sorteioEl(ctx, c, e, o));
     if (e.especial === 'dobro') box.appendChild(dobro(ctx, c, e));
     return box;
+  }
+
+  /* Penalidade: um botão por jogador para acusar quem quebrou a regra da carta. Vale uma vez por partida (acusar de
+   * novo não soma) e dá para retirar a acusação. Conta no ranking quando o resultado é marcado. */
+  function penalidade(ctx, e, o, decidida) {
+    var n = e.multa || 1;
+    if (!o || !ctx.cup) return h('p.small.muted', '🚨 Numa partida da copa, aqui se acusa quem quebrar a regra: perde ' + n + (n > 1 ? ' pontos' : ' ponto') + ' (uma vez só por partida).');
+    e.acusados = e.acusados || {};
+    var wrap = h('div.palpites.penalidade');
+    function desenhar() {
+      UI.clear(wrap);
+      wrap.appendChild(h('div.small.muted', { style: { marginBottom: '6px' } }, '🚨 Quem quebrou a regra perde ' + n + (n > 1 ? ' pontos' : ' ponto') +
+        ' na copa, uma vez só por partida' + (decidida ? '. Já conta no ranking.' : '. Entra quando o resultado for marcado.')));
+      [o.p1, o.p2].forEach(function (pid) {
+        var sim = !!e.acusados[pid];
+        wrap.appendChild(h('div.palpite', UI.avatar(App.p(pid), 'sm'), h('span.quem', App.pname(pid)),
+          h('button.tiny' + (sim ? '.danger' : '.ghost'), { type: 'button', title: sim ? 'Retirar a acusação' : 'Acusar', on: { click: function () {
+            if (sim) delete e.acusados[pid]; else { e.acusados[pid] = true; Sfx.error(); }
+            App.save(); desenhar();
+          } } }, sim ? '🚨 Acusado: −' + n + ' (retirar)' : '🚨 Acusar')));
+      });
+    }
+    desenhar();
+    return wrap;
   }
 
   function profecia(ctx, e, o, decidida) {
@@ -319,6 +350,8 @@
       if (e.especial === 'pontos' && e.pts) { add(w, e.pts.win); add(l, e.pts.lose); }
       else if (e.especial === 'ira' && e.lideres && e.lideres.length && e.lideres.indexOf(w) < 0) {
         add(w, 1); e.lideres.forEach(function (id) { add(id, -1); });
+      } else if (e.especial === 'penalidade' && e.acusados) {
+        Object.keys(e.acusados).forEach(function (pid) { if (e.acusados[pid] && (pid === w || pid === l)) add(pid, -(e.multa || 1)); });
       } else if (e.especial === 'profecia' && e.palpites) {
         Object.keys(e.palpites).forEach(function (pid) { if (pid !== w && pid !== l) add(pid, e.palpites[pid] === w ? 1 : -1); });
       }

@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   var DB = 'copa-god-gamer', STORE = 'kv', KEY = 'state', LS = 'copa-god-gamer-state';
-  var VERSION = 3;
+  var VERSION = 4;
 
   function uid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
@@ -15,6 +15,8 @@
    *  sorteio:  {itens: [...], qtd: n, porJogador: bool} — o app sorteia na hora (botão, letra...) */
   var LETRAS = 'A B C D E F G H I J K L M N O P R S T V Z'.split(' ');
   var TECNICO = 'Um técnico é sorteado na plateia para cada jogador: ele pode gritar instruções a partida inteira. O resto da plateia fica quieta.';
+  var ENGLISH = 'Durante a partida, os dois jogadores só podem falar em inglês. Escapou português, é acusado e perde 1 ponto na copa (uma vez só por partida).';
+  var ENGLISH_V3 = 'Durante a partida, os dois jogadores só podem falar em inglês. Escapou português, a plateia vaia.';
   var TECNICO_V2 = 'Cada jogador escolhe alguém da plateia para ser seu técnico, que pode gritar instruções a partida inteira. O resto da plateia fica quieta.';
   var DEFAULT_CARDS = [
     { name: 'Pick do Inimigo', effect: 'Cada jogador escolhe o personagem (ou time, carro, deck...) do adversário.', rarity: 'rara', emoji: '😈' },
@@ -34,7 +36,7 @@
     { name: 'Sopa de Letrinhas', effect: 'Uma letra é sorteada para cada jogador: só vale escolher personagem (ou time, carro...) cujo nome comece com ela. Se não houver nenhum, vale a letra seguinte.', rarity: 'rara', emoji: '🔤', sorteio: { itens: LETRAS, qtd: 2, porJogador: true } },
     { name: 'Técnico de Sofá', effect: TECNICO, rarity: 'comum', emoji: '📋', sorteio: { itens: [], qtd: 1, porJogador: true, plateia: true } },
     { name: 'Pick do Pé-Frio', effect: 'Quem está em último na copa (e não joga esta partida) escolhe os personagens dos dois jogadores.', rarity: 'rara', emoji: '🥶', first: false },
-    { name: 'Only English', effect: 'Durante a partida, os dois jogadores só podem falar em inglês. Escapou português, a plateia vaia.', rarity: 'comum', emoji: '🇺🇸' },
+    { name: 'Only English', effect: ENGLISH, rarity: 'comum', emoji: '🇺🇸', especial: 'penalidade', multa: 1 },
     { name: 'Era das Máquinas', effect: 'Se o jogo permitir, entra um CPU no nível mais difícil. Vence quem terminar à frente do outro humano.', rarity: 'epica', emoji: '🤖' },
     { name: 'Classe Sorteada', effect: 'A plateia define uma categoria (pesados, vilões, velozes, animais...) e os dois só podem escolher dentro dela.', rarity: 'comum', emoji: '🏷️' },
     { name: 'Veto Duplo', effect: 'Antes de escolher, cada jogador veta 2 personagens (ou times, carros...) para o adversário.', rarity: 'comum', emoji: '⛔' },
@@ -48,7 +50,7 @@
 
   function newCard(c) {
     return { id: uid('c'), name: c.name, effect: c.effect, rarity: c.rarity, emoji: c.emoji, image: null, active: true,
-             first: c.first !== false, especial: c.especial || '', pts: c.pts ? { win: c.pts.win, lose: c.pts.lose } : null,
+             first: c.first !== false, especial: c.especial || '', multa: c.multa || null, pts: c.pts ? { win: c.pts.win, lose: c.pts.lose } : null,
              sorteio: c.sorteio ? { itens: c.sorteio.itens.slice(), qtd: c.sorteio.qtd, porJogador: !!c.sorteio.porJogador, plateia: !!c.sorteio.plateia } : null };
   }
 
@@ -84,7 +86,10 @@
     Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; });
     Object.keys(d.settings).forEach(function (k) { if (s.settings[k] === undefined) s.settings[k] = d.settings[k]; });
     if ((s.version || 1) < 2) baralhoV2(s);
-    else if (s.version < 3) tecnicoV3(s);
+    else {
+      if (s.version < 3) tecnicoV3(s);
+      if (s.version < 4) englishV4(s);
+    }
     s.cards.forEach(function (c) {   // cartas criadas antes dos campos novos
       if (c.first === undefined) c.first = true;
       if (c.especial === undefined) c.especial = '';
@@ -108,7 +113,7 @@
     DEFAULT_CARDS.forEach(function (def) {
       var c = s.cards.find(function (x) { return x.name === def.name; }), n = newCard(def);
       if (!c) { s.cards.push(n); return; }
-      ['effect', 'rarity', 'first', 'especial', 'pts', 'sorteio'].forEach(function (k) { c[k] = n[k]; });
+      ['effect', 'rarity', 'first', 'especial', 'multa', 'pts', 'sorteio'].forEach(function (k) { c[k] = n[k]; });
     });
     var ordem = DEFAULT_CARDS.map(function (x) { return x.name; });
     s.cards.sort(function (a, b) {   // padrão na ordem do baralho, as do usuário no fim
@@ -123,6 +128,14 @@
     if (!c) return;
     if (c.effect === TECNICO_V2) c.effect = TECNICO;
     c.sorteio = { itens: [], qtd: 1, porJogador: true, plateia: true };
+  }
+
+  /* Versão 4: Only English ganha o botão de acusar (−1, uma vez por partida). O texto só muda se ainda for o padrão. */
+  function englishV4(s) {
+    var c = s.cards.find(function (x) { return x.name === 'Only English'; });
+    if (!c) return;
+    if (c.effect === ENGLISH_V3) c.effect = ENGLISH;
+    c.especial = 'penalidade'; c.multa = 1;
   }
 
   function load() {

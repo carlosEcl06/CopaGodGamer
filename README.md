@@ -28,7 +28,8 @@ ou em outro PC.
   ajustáveis). Já vêm 25 cartas para editar ou apagar. Cada carta pode ter:
   - **o que o app faz sozinho:** pontos para vencedor e perdedor (Pacto Sombrio), o vencedor rouba 1 ponto do líder
     (Ira dos Deuses), palpites da plateia que valem +1/−1 (Profecia), gira a roleta para jogar a partida em outro jogo
-    (Mudança de Arena) ou puxa mais duas cartas e aplica as duas, com a primeira prevalecendo (Caos em Dobro);
+    (Mudança de Arena), puxa mais duas cartas e aplica as duas, com a primeira prevalecendo (Caos em Dobro), ou um
+    botão para acusar quem quebrar a regra, que perde pontos uma vez só por partida (Only English);
   - **um sorteio na hora:** uma lista de itens que o app sorteia ao revelar (o botão proibido, uma letra para cada
     jogador...) ou, com "sortear entre a plateia", quem não joga a partida, sem repetir ninguém (os técnicos do
     Técnico de Sofá);

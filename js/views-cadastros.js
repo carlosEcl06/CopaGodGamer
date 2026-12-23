@@ -157,6 +157,8 @@
     esp.value = d.especial || '';
     var ptW = h('input', { type: 'number', step: 1, value: d.pts ? d.pts.win : 1, style: { width: '90px' } });
     var ptL = h('input', { type: 'number', step: 1, value: d.pts ? d.pts.lose : 0, style: { width: '90px' } });
+    var multaIn = h('input', { type: 'number', min: 1, step: 1, value: d.multa || 1, style: { width: '90px' } });
+    var multaBox = h('div', h('label', 'Pontos perdidos por quem for acusado'), multaIn, h('p.small.muted', 'Uma vez só por partida: acusar de novo não soma.'));
     var ptsBox = h('div.row', h('div', h('label', 'Vencedor ganha'), ptW), h('div', h('label', 'Perdedor ganha (negativo tira)'), ptL));
     var sItens = h('input', { type: 'text', value: d.sorteio ? d.sorteio.itens.join(', ') : '', placeholder: 'ex.: A, B, X, Y, L, R' });
     var sQtd = h('input', { type: 'number', min: 1, step: 1, value: d.sorteio ? d.sorteio.qtd || 1 : 1, style: { width: '80px' } });
@@ -171,10 +173,12 @@
       d.sorteio = itens.length || sPlat.checked ? { itens: sPlat.checked ? [] : itens, qtd: Math.max(1, Number(sQtd.value) || 1), porJogador: sPorJ.checked, plateia: sPlat.checked } : null;
       sItens.disabled = sPlat.checked;
       ptsBox.style.display = esp.value === 'pontos' ? '' : 'none';
+      d.multa = esp.value === 'penalidade' ? Math.max(1, Math.round(Number(multaIn.value) || 1)) : null;
+      multaBox.style.display = esp.value === 'penalidade' ? '' : 'none';
       sQtd.disabled = sPorJ.checked;
       UI.clear(preview).appendChild(App.cardEl(d));
     }
-    [name, eff, emoji, rar, act, first, esp, ptW, ptL, sItens, sQtd, sPorJ, sPlat].forEach(function (x) { x.addEventListener('input', upd); x.addEventListener('change', upd); });
+    [name, eff, emoji, rar, act, first, esp, ptW, ptL, multaIn, sItens, sQtd, sPorJ, sPlat].forEach(function (x) { x.addEventListener('input', upd); x.addEventListener('change', upd); });
     var body = h('form', { on: { submit: function (e) {
         e.preventDefault(); upd(); d.name = name.value.trim();
         if (!d.name) { UI.toast('Dê um nome à carta.'); return; }
@@ -186,7 +190,7 @@
         h('div', { style: { flex: 1, minWidth: '260px' } },
           h('label', 'Nome'), name, h('label', 'Efeito'), eff,
           h('div.row', h('div', h('label', 'Raridade'), rar), h('div', h('label', 'Emoji (sem imagem)'), emoji)),
-          h('label', 'O que o app faz sozinho'), esp, ptsBox,
+          h('label', 'O que o app faz sozinho'), esp, ptsBox, multaBox,
           h('label', 'Sortear na hora (opcional)'), sItens,
           h('div.row', h('div', h('label', 'Quantos'), sQtd), h('label.check', { style: { marginTop: '26px' } }, sPorJ, 'Um para cada jogador'), h('label.check', { style: { marginTop: '26px' } }, sPlat, 'Sortear entre a plateia')),
           h('p.small.muted', 'Itens separados por vírgula. Ao revelar a carta aparece um botão que sorteia (um botão do controle, uma letra...). Com “Sortear entre a plateia” a lista é ignorada: sai quem não joga a partida, sem repetir ninguém.'),

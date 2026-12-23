@@ -169,7 +169,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
           return { id: x[1], name: x[0], effect: 'texto antigo', rarity: 'comum', emoji: '🔥', image: x[0] === 'Pick do Inimigo' ? 'data:img' : null, active: true };
         }) };
       var mg = Store.migrate(velho), mn = mg.cards.map(function (c) { return c.name; });
-      assert(mg.version === 3, 'migração marca a versão atual (3)');
+      assert(mg.version === 4, 'migração marca a versão atual (4)');
       assert(mg.cards.filter(function (c) { return c.name === 'Técnico de Sofá'; })[0].sorteio.plateia, 'de 1 direto para 3: Técnico já sorteia da plateia');
       assert(mn.indexOf('Controle Trocado') < 0 && mn.indexOf('Nada Acontece') < 0, 'migração apaga as cartas que saíram');
       assert(mn.indexOf('Minha Carta') === mn.length - 1, 'carta criada pelo usuário continua, no fim do baralho');
@@ -273,6 +273,39 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       assert(amostra('mini', tb, 20) && App.sortearPara({ cup: cupR, tour: tb }), 'baralho esgotado: volta a repetir em vez de travar');
       assert(App.repeticao({ chaos: { noRepeat: true } }) === 'copa' && App.repeticao({ chaos: { noRepeat: false } }) === 'livre', 'copas antigas: caixa marcada = copa toda, desmarcada = livre');
 
+      // Only English: botão de acusar, −1 uma vez por partida
+      var oe = cartaPorNome('Only English');
+      assert(oe.especial === 'penalidade' && oe.multa === 1 && /perde 1 ponto/.test(oe.effect), 'Only English tem penalidade de 1 ponto');
+      assert(App.cardTags(oe).some(function (x) { return /quebrar a regra: −1/.test(x); }), 'etiqueta da penalidade');
+      var EN3 = 'Durante a partida, os dois jogadores só podem falar em inglês. Escapou português, a plateia vaia.';
+      function vN(ver, cards) { return Store.migrate({ version: ver, settings: {}, participants: [], games: [], cups: [], activeCupId: null, cards: cards }); }
+      function cartaV(nome, eff) { return { id: 'c-' + nome.length, name: nome, effect: eff, rarity: 'comum', emoji: '🇺🇸', image: null, active: true, first: true, especial: '', pts: null, sorteio: null }; }
+      var e4 = vN(3, [cartaV('Only English', EN3)]).cards[0];
+      assert(e4.especial === 'penalidade' && e4.multa === 1 && e4.effect === oe.effect, 'versão 3 → 4: Only English ganha a penalidade e o texto novo');
+      assert(vN(3, [cartaV('Only English', 'Meu texto')]).cards[0].effect === 'Meu texto', 'versão 3 → 4: texto editado fica');
+      var m24 = vN(2, [cartaV('Only English', EN3), cartaV('Técnico de Sofá', 'x')]);
+      assert(m24.version === 4 && m24.cards[0].especial === 'penalidade' && m24.cards[1].sorteio.plateia, 'versão 2 → 4 aplica as duas atualizações');
+      var kE = copaCom(cup.participantIds.slice(0, 6)), tE = kE.t, rE = B.resolve(tE.bracket), mE = B.nextMatch(tE.bracket, rE), oE = rE[mE.id];
+      var eE = { id: 'kE', matchId: mE.id, cardId: oe.id, name: oe.name, emoji: oe.emoji, especial: 'penalidade', multa: 1, at: 0 };
+      tE.chaos.push(eE);
+      App.showChaos({ cup: kE.cup, tour: tE, match: mE });
+      function acusar(pid) { [].filter.call(document.querySelectorAll('.modal .penalidade .palpite'), function (r) { return r.textContent.indexOf(App.pname(pid)) >= 0; })[0].querySelector('button').click(); }
+      acusar(oE.p1);
+      assert(eE.acusados[oE.p1] && !eE.acusados[oE.p2], 'botão acusa o jogador');
+      acusar(oE.p1); assert(!eE.acusados[oE.p1], 'clicar de novo retira a acusação');
+      acusar(oE.p1); acusar(oE.p2); acusar(oE.p2); fecharJanelas();
+      assert(!App.chaosPoints(kE.cup, tE)[oE.p1], 'acusação não conta antes do resultado');
+      B.setResult(tE.bracket, mE.id, oE.p1);
+      var pE = App.chaosPoints(kE.cup, tE);
+      assert(pE[oE.p1] === -1 && !pE[oE.p2], 'acusado perde 1 ponto, mesmo vencendo');
+      eE.acusados[oE.p2] = true; pE = App.chaosPoints(kE.cup, tE);
+      assert(pE[oE.p1] === -1 && pE[oE.p2] === -1, 'os dois acusados: −1 cada');
+      eE.acusados[kE.cup.participantIds.filter(function (x) { return x !== oE.p1 && x !== oE.p2; })[0]] = true;
+      assert(Object.keys(App.chaosPoints(kE.cup, tE)).length === 2, 'acusar quem não joga a partida não vale');
+      assert(/🚨/.test(App.chaosText(eE)) && App.chaosText(eE).indexOf(App.pname(oE.p1)) >= 0, 'diário mostra os acusados');
+      B.setResult(tE.bracket, mE.id, null);
+      assert(!Object.keys(App.chaosPoints(kE.cup, tE)).length, 'desfazer o resultado tira a penalidade');
+
       // Técnico de Sofá: técnicos sorteados na plateia
       var tec = cartaPorNome('Técnico de Sofá');
       assert(tec.sorteio && tec.sorteio.plateia && tec.sorteio.porJogador && /sorteado na plateia/.test(tec.effect), 'Técnico de Sofá sorteia na plateia, um para cada jogador');
@@ -281,7 +314,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       function v2(eff) { return Store.migrate({ version: 2, settings: {}, participants: [], games: [], cups: [], activeCupId: null,
         cards: [{ id: 'c-ts', name: 'Técnico de Sofá', effect: eff, rarity: 'comum', emoji: '📋', image: 'data:x', active: true, first: true, especial: '', pts: null, sorteio: null }] }); }
       var m2 = v2(TEC2), c2 = m2.cards[0];
-      assert(m2.version === 3 && c2.sorteio.plateia && c2.effect === tec.effect && c2.id === 'c-ts' && c2.image === 'data:x', 'versão 2 → 3: Técnico ganha o sorteio e o texto novo, mantém id e imagem');
+      assert(m2.version === 4 && c2.sorteio.plateia && c2.effect === tec.effect && c2.id === 'c-ts' && c2.image === 'data:x', 'versão 2 → atual: Técnico ganha o sorteio e o texto novo, mantém id e imagem');
       assert(m2.cards.length === 1, 'versão 2 → 3 não mexe no resto do baralho');
       var m3 = v2('Meu texto'); assert(m3.cards[0].effect === 'Meu texto' && m3.cards[0].sorteio.plateia, 'texto editado pelo usuário fica; o sorteio muda');
       var origSI = window.setInterval, origCI = window.clearInterval;
@@ -475,6 +508,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       window.setInterval = function (fn) { var parar = false; window.clearInterval = function () { parar = true; }; while (!parar) fn(); return 0; };
       [].filter.call(document.querySelectorAll('.modal button'), function (b) { return /Sortear/.test(b.textContent); })[0].click();
       window.setInterval = origSI; window.clearInterval = origCI; }; },
+    english: function () { cartaNaPartida('Only English', function (e, o) { e.multa = 1; e.acusados = {}; e.acusados[o.p2] = true; }); },
     // ---- cartas do caos (versão 2 do baralho) ----
     // Revela uma carta escolhida pelo nome numa partida pronta, sem a animação de virar (para a captura sair estável).
     // Monta a entrada à mão e abre "ver a carta" da partida.
