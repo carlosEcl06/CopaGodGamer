@@ -291,3 +291,5 @@ input[type=checkbox] { accent-color: var(--ember); width: 18px; height: 18px; ve
   header.top, #embers, #fx, .no-print { display: none !important; }
   .panel { box-shadow: none; border-color: #999; background: #fff; }
 }
+
+@media (max-width: 1560px) { nav.main a { font-size: 13px; padding: 8px 7px; letter-spacing: .03em; } }

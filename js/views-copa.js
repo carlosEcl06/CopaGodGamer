@@ -233,17 +233,20 @@
   }
 
   /* ======================= roleta ======================= */
-  App.roulette = function (cup) {
-    var ids = poolLeft(cup);
-    if (!ids.length) { UI.toast('Não sobrou jogo na roleta.'); return; }
-    var games = ids.map(App.g);
+  /* Roda genérica: items [{id, name, cover?}], opts {title, keep, onPick(item, ctl)} — ctl.again() volta a girar,
+     ctl.close() fecha, ctl.actions é a área de botões. */
+  App.wheel = function (items, opts) {
+    opts = opts || {};
+    var games = items.slice();
     var canvas = h('canvas', { width: 1200, height: 1200 });
     var title = h('div', { style: { minHeight: '120px', marginTop: '14px' } });
     var spinBtn = h('button.fire.big', 'GIRAR! 🔥');
     var actions = h('div.row', { style: { justifyContent: 'center', marginTop: '10px' } }, spinBtn);
-    var m = UI.modal(h('div.center', h('h1.flame-text.flame-anim', { style: { fontSize: '54px' } }, 'A Roda do Destino'),
+    var m = UI.modal(h('div.center', h('h1.flame-text.flame-anim', { style: { fontSize: '54px' } }, opts.title || 'A Roda do Destino'),
       h('div.wheel-wrap', h('div.wheel-pointer'), canvas), title, actions), { bare: true, closable: true });
-    var c = canvas.getContext('2d'), N = games.length, seg = Math.PI * 2 / N, theta = 0, imgs = {};
+    var c = canvas.getContext('2d'), N = 0, seg = 1, theta = 0, imgs = {};
+    function setItems(list) { games = list; N = games.length; seg = Math.PI * 2 / N; }
+    setItems(games);
     games.forEach(function (g) { if (g.cover) { var im = new Image(); im.onload = function () { draw(); }; im.src = g.cover; imgs[g.id] = im; } });
     var palette = ['#5a0f0c', '#2a1a1c', '#7a2a0c', '#1e1012'];
     function draw() {
@@ -261,7 +264,7 @@
           c.save(); c.translate(R * 0.72, 0); c.rotate(Math.PI / 2);
           c.drawImage(im, -sz / 2, -sz * 0.65, sz, sz * 1.3); c.restore();
         }
-        c.fillStyle = '#fff3d6'; c.font = '700 ' + Math.max(26, Math.min(56, 520 / N + 14)) + 'px Cinzel, serif';
+        c.fillStyle = '#fff3d6'; c.font = '700 ' + Math.max(22, Math.min(56, 520 / N + 14)) + 'px Cinzel, serif';
         c.textBaseline = 'middle'; c.shadowColor = '#000'; c.shadowBlur = 8;
         var txt = games[i].name; if (txt.length > 18) txt = txt.slice(0, 17) + '…';
         var rx = im && N <= 12 ? R * 0.52 : R - 30;
@@ -282,12 +285,12 @@
     var spinning = false;
     function under() { var a = ((-theta) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2); return Math.floor(a / seg) % N; }
     function spin() {
-      if (spinning) return; spinning = true; spinBtn.disabled = true; UI.clear(title);
+      if (spinning || !N) return; spinning = true; spinBtn.disabled = true; UI.clear(title);
       var target = Math.floor(Math.random() * N), turns = 6 + Math.floor(Math.random() * 3);
       var final = -(target + 0.15 + Math.random() * 0.7) * seg;
       var start = theta, end = final - Math.PI * 2 * turns;
       while (end > start - Math.PI * 2 * 5) end -= Math.PI * 2;
-      var dur = 5600 + Math.random() * 1200, t0 = performance.now(), last = under();
+      var dur = (opts.fast ? 3200 : 5600) + Math.random() * 1200, t0 = performance.now(), last = under();
       Sfx.whoosh(1.2);
       (function frame(now) {
         var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4);
@@ -296,17 +299,36 @@
         if (k < 1) requestAnimationFrame(frame); else done(under());
       })(t0);
     }
+    var ctl = {
+      actions: actions, title: title, close: function () { m.close(); },
+      again: function () { spinning = false; spinBtn.disabled = !N; UI.clear(actions).appendChild(spinBtn); UI.clear(title); },
+      remove: function (it) { setItems(games.filter(function (x) { return x !== it; })); theta = 0; draw(); },
+      left: function () { return games.slice(); }
+    };
     function done(i) {
       var g = games[i];
       Sfx.boom(true); Sfx.fire(1.6); Fx.burstAt(canvas, { count: 200, power: 14 }); Fx.flameWall(1300); Fx.shake();
       UI.clear(title).appendChild(h('div.reveal-title.flame-text', g.name));
       UI.clear(actions);
-      actions.appendChild(h('button.ghost', { on: { click: function () { spinning = false; spinBtn.disabled = false; UI.clear(actions).appendChild(spinBtn); UI.clear(title); } } }, 'Girar de novo'));
-      actions.appendChild(h('button.fire.big', { on: { click: function () {
-        m.close(); var t = newTour(cup, g.id); Sfx.riff(); App.go('#/torneio/' + t.id);
-      } } }, 'É ESSE! ⚔'));
+      if (opts.onPick) opts.onPick(g, ctl);
     }
     spinBtn.addEventListener('click', spin);
+    // espaço ou Enter giram (bom para controlar da poltrona com um teclado sem fio)
+    function key(e) { if (!document.body.contains(canvas)) { removeEventListener('keydown', key); return; }
+      if ((e.key === ' ' || e.key === 'Enter') && !spinning && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); spin(); } }
+    addEventListener('keydown', key);
+    return ctl;
+  };
+
+  App.roulette = function (cup) {
+    var ids = poolLeft(cup);
+    if (!ids.length) { UI.toast('Não sobrou jogo na roleta.'); return; }
+    App.wheel(ids.map(App.g), { title: 'A Roda do Destino', onPick: function (g, ctl) {
+      ctl.actions.appendChild(h('button.ghost', { on: { click: ctl.again } }, 'Girar de novo'));
+      ctl.actions.appendChild(h('button.fire.big', { on: { click: function () {
+        ctl.close(); var t = newTour(cup, g.id); Sfx.riff(); App.go('#/torneio/' + t.id);
+      } } }, 'É ESSE! ⚔'));
+    } });
   };
 
   /* ======================= minitorneio ======================= */

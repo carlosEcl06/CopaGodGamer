@@ -115,3 +115,50 @@
           })))) : null));
   });
 })(window);
+
+/* Roleta livre: sorteia qualquer coisa (quem escolhe primeiro, fase, personagem, ordem de jogo...). */
+(function (root) {
+  'use strict';
+  var h = UI.h, App = root.App;
+  App.route(/^#\/roleta$/, function (v) {
+    var s = Store.state, cfg = s.settings.freeWheel = s.settings.freeWheel || { source: 'guerreiros', text: 'Opção A\nOpção B\nOpção C', remove: false };
+    v.appendChild(h('h1.flame-text', 'Roleta livre'));
+    v.appendChild(h('p.sub', 'Para sortear qualquer coisa: quem escolhe primeiro, a fase, o personagem, a ordem de jogo... Espaço ou Enter giram.'));
+    var area = h('div');
+    function items() {
+      if (cfg.source === 'guerreiros') return s.participants.map(function (p) { return { id: p.id, name: p.name, cover: p.photo }; });
+      if (cfg.source === 'jogos') return s.games.map(function (g) { return { id: g.id, name: g.name, cover: g.cover }; });
+      return cfg.text.split('\n').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x, i) { return { id: 'o' + i, name: x }; });
+    }
+    function paint() {
+      UI.clear(area);
+      var src = h('select', { on: { change: function () { cfg.source = this.value; App.save(); paint(); } } },
+        [['guerreiros', 'Guerreiros'], ['jogos', 'Jogos'], ['texto', 'Opções escritas à mão']].map(function (o) {
+          return h('option', { value: o[0], selected: cfg.source === o[0] }, o[1]); }));
+      var rem = h('input', { type: 'checkbox', checked: cfg.remove, on: { change: function () { cfg.remove = this.checked; App.save(); } } });
+      area.appendChild(h('div.panel',
+        h('div.grid.g2', h('div', h('label', 'Sortear entre'), src),
+          h('label.check', { style: { alignSelf: 'end' } }, rem, 'Tirar da roda quem sair (define uma ordem: 1º, 2º, 3º...)')),
+        cfg.source === 'texto' ? h('div', h('label', 'Uma opção por linha'),
+          h('textarea', { rows: 6, on: { input: function () { cfg.text = this.value; App.save(); } } }, cfg.text)) : null,
+        h('div.row', { style: { marginTop: '12px' } }, h('button.fire.big', { on: { click: go } }, '🎡 Abrir a roda'))));
+    }
+    function go() {
+      var list = items();
+      if (list.length < 2) { UI.toast('Precisa de pelo menos 2 opções.'); return; }
+      var order = [];
+      App.wheel(list, { title: 'Roleta livre', fast: cfg.remove, onPick: function (it, ctl) {
+        if (!cfg.remove) { ctl.actions.appendChild(h('button.fire', { on: { click: ctl.again } }, 'Girar de novo')); return; }
+        order.push(it); ctl.remove(it);
+        var rest = ctl.left();
+        if (rest.length === 1) order.push(rest[0]);
+        ctl.title.appendChild(h('div.row', { style: { justifyContent: 'center', flexWrap: 'wrap', gap: '6px' } }, order.map(function (x, i) {
+          return h('span.badge' + (i === 0 ? '.gold' : ''), (i + 1) + 'º ' + x.name); })));
+        if (rest.length > 1) ctl.actions.appendChild(h('button.fire', { on: { click: function () { var o = ctl.title.lastChild; ctl.again(); ctl.title.appendChild(o); } } }, 'Próximo (' + (order.length + 1) + 'º)'));
+        else ctl.actions.appendChild(h('button.gold', { on: { click: ctl.close } }, 'Ordem completa ✔'));
+      } });
+    }
+    paint();
+    v.appendChild(area);
+  });
+})(window);

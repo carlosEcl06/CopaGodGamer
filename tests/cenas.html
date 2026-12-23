@@ -90,6 +90,8 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
     campeao: function () { var c = cupBase(8); var t = tour(c, 'g0', 999); location.hash = '#/torneio/t0'; window.__depois = function () { App.celebrate(c, t); }; },
     coroacao: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); tour(c, 'g4', 999); location.hash = '#/ranking'; window.__depois = function () { App.coronation(c); }; },
     config: function () { cupBase(4); location.hash = '#/config'; },
+    livre: function () { cupBase(6); Store.state.settings.freeWheel = { source: 'guerreiros', text: '', remove: true }; location.hash = '#/roleta';
+      window.__depois = async function () { await null; document.querySelector('.panel button.fire.big').click(); }; },
     stats: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); tour(c, 'g4', 999); location.hash = '#/estatisticas'; },
     perfil: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); location.hash = '#/estatisticas'; window.__depois = function () { App.profile('p2'); }; },
     /* Ponta a ponta pela interface: formulário da copa -> escolher jogo -> montar chave -> clicar vencedores até o

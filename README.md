@@ -52,6 +52,8 @@ ou em outro PC.
   - campeão do minitorneio, com destaque especial para quem veio da repescagem: *COMEBACK DA REPESCAGEM!*;
   - alerta de **zebra** quando alguém lá de baixo derruba alguém do topo;
   - **coroação do God Gamer da temporada** com pódio.
+- **Roleta livre:** sorteia qualquer coisa (guerreiros, jogos ou opções escritas à mão). Com "tirar quem saiu", monta uma ordem
+  (quem escolhe primeiro, ordem de jogo...). Espaço ou Enter giram a roda.
 - **Hall da Fama:** todas as copas e o placar eterno de títulos.
 - **Estatísticas:**
   - confronto direto entre todos e as maiores rivalidades;
