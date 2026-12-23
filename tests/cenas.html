@@ -88,12 +88,90 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       window.__depois = function () { var r = B.resolve(t.bracket); var m = B.playOrder(t.bracket).filter(function (x) { return r[x.id].state === 'ready'; })[0]; App.stage(c, t, m); }; },
     campeao: function () { var c = cupBase(8); var t = tour(c, 'g0', 999); location.hash = '#/torneio/t0'; window.__depois = function () { App.celebrate(c, t); }; },
     coroacao: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 999); tour(c, 'g4', 999); location.hash = '#/ranking'; window.__depois = function () { App.coronation(c); }; },
-    config: function () { cupBase(4); location.hash = '#/config'; }
+    config: function () { cupBase(4); location.hash = '#/config'; },
+    /* Ponta a ponta pela interface: formulário da copa -> escolher jogo -> montar chave -> clicar vencedores até o
+     * fim -> desfazer um resultado -> terminar de novo -> segundo minitorneio em eliminação simples. */
+    e2e: function () {
+      cupBase(7); Store.state.cups = []; Store.state.activeCupId = null;
+      location.hash = '#/copa/nova';
+      window.__depois = async function () {
+        var log = [];
+        function q(sel, root) { return (root || document).querySelector(sel); }
+        function qa(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+        function btn(text, root) { return qa('button', root).filter(function (b) { return b.textContent.indexOf(text) >= 0; })[0]; }
+        function go(hash) { history.replaceState(null, '', hash); App.render(); }
+        async function tick() { await null; await null; await null; }
+        function assert(c, m) { if (!c) throw new Error('falhou: ' + m); log.push('ok: ' + m); }
+        await null;   // deixa o app montar a interface primeiro
+        btn('Acender a copa').click(); go('#/copa');
+        var cup = App.cup();
+        assert(cup && cup.participantIds.length === 7, 'copa criada pelo formulário com 7 guerreiros');
+        assert(cup.scoring.placement.join(',') === '7,6,5,4,3,2,1', 'tabela padrão 7..1');
+        async function playTournament(label) {
+          btn('Escolher na mão').click();
+          q('.modal .tile').click();
+          var t = cup.tournaments[cup.tournaments.length - 1];
+          go('#/torneio/' + t.id);
+          assert(t.status === 'seeding', label + ': montando a chave');
+          return t;
+        }
+        async function clickAll(t, label) {
+          for (var n = 0; n < 60 && t.status !== 'finished'; n++) {
+            var slot = qa('.match.next .slot').filter(function (s) { return !s.classList.contains('tbd'); })[n % 2 ? 1 : 0] || qa('.match.next .slot')[0];
+            assert(slot, label + ': há partida a jogar (' + n + ')');
+            slot.click();
+            var form = q('.modal form');
+            q('input', form).value = '2x' + (n % 2);
+            form.requestSubmit();
+            await tick();
+          }
+          assert(t.status === 'finished', label + ': terminou clicando');
+        }
+        // 1º minitorneio: dupla eliminação
+        var t1 = await playTournament('mini 1');
+        btn('Começar as batalhas').click();
+        assert(t1.status === 'running' && t1.bracket.format === 'double', 'mini 1: chave dupla criada');
+        await clickAll(t1, 'mini 1');
+        var champ1 = Bracket.champion(t1.bracket);
+        assert(t1.result && Object.keys(t1.result).length === 7, 'mini 1: 7 pontuados');
+        // desfazer o primeiro resultado
+        App.render();
+        btn('desfazer').click();
+        btn('Desfazer', q('.modal')).click();
+        await tick();
+        assert(t1.status === 'running' && !t1.result, 'mini 1: desfazer reabre o minitorneio');
+        await clickAll(t1, 'mini 1 (de novo)');
+        var st = App.standings(cup);
+        assert(st[0].total > 0 && st.length === 7, 'ranking com 7 e líder pontuando: ' + App.pname(st[0].id) + ' ' + st[0].total);
+        // 2º minitorneio: eliminação simples com 3º lugar
+        go('#/copa');
+        var t2 = await playTournament('mini 2');
+        var sel = q('select'); sel.value = 'single'; sel.dispatchEvent(new Event('change'));
+        btn('Começar as batalhas').click();
+        assert(t2.bracket.format === 'single' && t2.bracket.thirdPlace, 'mini 2: simples com disputa de 3º');
+        await clickAll(t2, 'mini 2');
+        // carta do caos registrada numa partida
+        App.drawCard({ cup: cup, tour: t2, match: t2.bracket.matches[0], players: [] });
+        assert(t2.chaos.length === 1, 'carta do caos registrada no minitorneio');
+        qa('.modal-bg').forEach(function (x) { x.remove(); });
+        // pontuação conferida à mão para o campeão do mini 2
+        var c2 = Bracket.champion(t2.bracket), r2 = t2.result[c2];
+        assert(r2.place === 1 && r2.placePts === 7 && r2.winPts === r2.wins, 'campeão do mini 2: 7 + ' + r2.wins + ' vitórias');
+        // terceiro: ajuste manual e encerramento antecipado
+        cup.adjustments.push({ id: 'x', pid: cup.participantIds[6], points: -2, reason: 'teste', tIndex: 1 });
+        App.rescore(cup);
+        go('#/ranking');
+        assert(qa('.rank-row').length === 7, 'ranking desenha 7 linhas');
+        go('#/historico');
+        assert(q('table'), 'Hall da Fama desenha');
+        document.getElementById('erros').insertAdjacentHTML('beforebegin', '<div id="e2e" style="position:fixed;top:80px;left:20px;right:20px;z-index:99998;background:#063;color:#fff;font:15px monospace;white-space:pre-wrap;padding:10px">E2E OK\n' + log.join('\n') + '</div>');
+      };
+    }
   };
   window.__antesDeDesenhar = function () {
     Store.state.settings.sfx = false;
     try { (CENAS[cena] || CENAS.inicio)(); } catch (e) { __erros.push('cena: ' + e.message + '\n' + e.stack); show(); }
-    try { if (window.__depois) window.__depois(); } catch (e) { __erros.push('depois: ' + e.message + '\n' + e.stack); show(); }
+    try { if (window.__depois) Promise.resolve(window.__depois()).catch(function (e) { __erros.push('depois: ' + e.message + '\n' + e.stack); show(); }); } catch (e) { __erros.push('depois: ' + e.message + '\n' + e.stack); show(); }
   };
   App.start();
   window.addEventListener('load', show);
