@@ -274,6 +274,9 @@
       render();
     });
     addEventListener('beforeunload', function () { Store.flushPending(); });   // só se houver mudança ainda não gravada
-    Store.onRemote(function () { applySettings(); render(); UI.toast('Atualizado com o que foi feito em outra janela.'); });
+    Store.onRemote(function () {
+      applySettings(); render();
+      if ((location.hash || '').indexOf('#/telao') !== 0) UI.toast('Atualizado com o que foi feito em outra janela.');   // o telão se atualiza calado
+    });
   };
 })(window);

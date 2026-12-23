@@ -564,6 +564,17 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
     novacopa: function () { cupBase(8); Store.state.cups = []; Store.state.activeCupId = null; location.hash = '#/copa/nova';
       window.__depois = function () { setTimeout(function () { var i = document.querySelector('#view input[type=text]');
         if (!i || i.value !== 'Copa God Gamer') { __erros.push('nome padrão da copa: ' + (i && i.value)); show(); } }, 0); }; },
+    telaocalado: function () { var c = cupBase(8); tour(c, 'g0', 999); tour(c, 'g2', 6); location.hash = '#/telao';
+      window.__depois = function () { setTimeout(function () {
+        function toasts() { return document.querySelectorAll('#toasts .toast').length; }
+        Store.simularRemoto();
+        if (toasts()) { __erros.push('telão mostrou o aviso de outra janela'); show(); }
+        history.replaceState(null, '', '#/copa'); Store.simularRemoto();
+        if (!toasts()) { __erros.push('fora do telão o aviso de outra janela sumiu'); show(); }
+        [].forEach.call(document.querySelectorAll('#toasts .toast'), function (x) { x.remove(); });
+        history.replaceState(null, '', '#/telao'); App.render();
+        if (!__erros.length) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;bottom:10px;left:10px;z-index:2000;background:#063;color:#fff;padding:8px;font:14px monospace">TELÃO CALADO OK</div>');
+      }, 0); }; },
     // ---- cartas do caos (versão 2 do baralho) ----
     // Revela uma carta escolhida pelo nome numa partida pronta, sem a animação de virar (para a captura sair estável).
     // Monta a entrada à mão e abre "ver a carta" da partida.

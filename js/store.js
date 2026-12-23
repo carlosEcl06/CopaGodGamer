@@ -225,6 +225,7 @@
     get state() { return state; }, uid: uid, load: load, save: save, flush: writeNow, exportJSON: exportJSON,
     importJSON: importJSON, reset: reset, imageFromFile: imageFromFile, onChange: function (f) { listeners.push(f); },
     onRemote: function (f) { remoteCbs.push(f); },
+    simularRemoto: function () { remoteCbs.forEach(function (f) { f(state); }); },   // usado pelos testes
     flushPending: function () { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; return writeNow(); } },
     defaults: defaults, migrate: migrate
   };
