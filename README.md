@@ -25,7 +25,7 @@ ou em outro PC.
 - **Guerreiros:** nome, apelido, cor e foto. A foto é reduzida automaticamente.
 - **Jogos:** capa, regras da casa (aparecem no topo do minitorneio) e formato preferido.
 - **Cartas do caos:** nome, efeito, imagem ou emoji, raridade (comum, rara, épica, lendária, com pesos
-  ajustáveis). Já vêm 25 cartas para editar ou apagar. Cada carta pode ter:
+  ajustáveis). Já vêm 24 cartas para editar ou apagar. Cada carta pode ter:
   - **o que o app faz sozinho:** pontos para vencedor e perdedor (Pacto Sombrio), o vencedor rouba 1 ponto do líder
     (Ira dos Deuses), palpites da plateia que valem +1/−1 (Profecia), gira a roleta para jogar a partida em outro jogo
     (Mudança de Arena), puxa mais duas cartas e aplica as duas, com a primeira prevalecendo (Caos em Dobro), ou um

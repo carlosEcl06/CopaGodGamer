@@ -89,7 +89,7 @@
     var box = document.getElementById('toasts');
     var t = h('div.toast', text);
     box.appendChild(t);
-    setTimeout(function () { t.style.transition = 'opacity .4s'; t.style.opacity = 0; setTimeout(function () { t.remove(); }, 400); }, ms || 2600);
+    setTimeout(function () { t.style.transition = 'opacity .4s'; t.style.opacity = 0; setTimeout(function () { t.remove(); }, 400); }, ms || 3000);
   }
 
   /* Botão/área que escolhe uma imagem e chama onPick(dataURL). */

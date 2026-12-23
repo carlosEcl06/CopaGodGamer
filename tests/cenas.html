@@ -154,7 +154,8 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
     function assert(c, m) { if (!c) throw new Error('falhou: ' + m); log.push('ok: ' + m); }
     try {
       var nomes = S.cards.map(function (c) { return c.name; });
-      assert(S.cards.length === 25, 'baralho novo com 25 cartas (' + S.cards.length + ')');
+      assert(S.cards.length === 24, 'baralho novo com 24 cartas (' + S.cards.length + ')');
+      assert(!cartaPorNome('Nostalgia'), 'Nostalgia saiu do baralho padrão');
       ['Pick do Inimigo', 'Narrador Oficial', 'Torcida Organizada', 'Pacto Sombrio', 'Botão Proibido', 'Aquecimento de Guerreiro', 'Profecia', 'Ira dos Deuses']
         .forEach(function (n) { assert(nomes.indexOf(n) >= 0, 'ficou: ' + n); });
       ['Controle Trocado', 'Voto de Silêncio', 'Sangue Frio', 'Escudo Divino', 'Mão Fraca', 'Troca de Lados', 'Nada Acontece', 'Ressurreição']
@@ -169,17 +170,17 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
           return { id: x[1], name: x[0], effect: 'texto antigo', rarity: 'comum', emoji: '🔥', image: x[0] === 'Pick do Inimigo' ? 'data:img' : null, active: true };
         }) };
       var mg = Store.migrate(velho), mn = mg.cards.map(function (c) { return c.name; });
-      assert(mg.version === 4, 'migração marca a versão atual (4)');
+      assert(mg.version === 5, 'migração marca a versão atual (5)');
       assert(mg.cards.filter(function (c) { return c.name === 'Técnico de Sofá'; })[0].sorteio.plateia, 'de 1 direto para 3: Técnico já sorteia da plateia');
       assert(mn.indexOf('Controle Trocado') < 0 && mn.indexOf('Nada Acontece') < 0, 'migração apaga as cartas que saíram');
       assert(mn.indexOf('Minha Carta') === mn.length - 1, 'carta criada pelo usuário continua, no fim do baralho');
       var pi = mg.cards.filter(function (c) { return c.name === 'Pick do Inimigo'; })[0];
       assert(pi.id === 'c-pi' && pi.image === 'data:img' && pi.effect !== 'texto antigo', 'carta que ficou mantém id e imagem e ganha o texto novo');
       assert(mg.cards.filter(function (c) { return c.name === 'Torcida Organizada'; })[0].first === false, 'Torcida migrada com a regra nova');
-      assert(mg.cards.length === 25 + 1, 'migração completa o baralho (25 + 1 do usuário)');
+      assert(mg.cards.length === 24 + 1, 'migração completa o baralho (24 + 1 do usuário)');
       assert(mg.cups[0].tournaments[0].chaos[0].name === 'Controle Trocado', 'diário guarda o nome da carta apagada');
       assert(App.cardOf(mg.cups[0].tournaments[0].chaos[0]).name === 'Controle Trocado', 'histórico mostra a carta apagada pelo nome');
-      assert(Store.migrate(JSON.parse(JSON.stringify(mg))).cards.length === 26, 'migrar de novo não muda nada');
+      assert(Store.migrate(JSON.parse(JSON.stringify(mg))).cards.length === mg.cards.length, 'migrar de novo não muda nada');
 
       // 1º minitorneio
       for (var i = 0; i < 400; i++) { var pk = App.pickCard([], { noFirst: true }); if (pk.first === false) throw new Error('falhou: carta ' + pk.name + ' saiu no 1º minitorneio'); }
@@ -281,10 +282,12 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       function vN(ver, cards) { return Store.migrate({ version: ver, settings: {}, participants: [], games: [], cups: [], activeCupId: null, cards: cards }); }
       function cartaV(nome, eff) { return { id: 'c-' + nome.length, name: nome, effect: eff, rarity: 'comum', emoji: '🇺🇸', image: null, active: true, first: true, especial: '', pts: null, sorteio: null }; }
       var e4 = vN(3, [cartaV('Only English', EN3)]).cards[0];
+      var m45 = vN(4, [cartaV('Nostalgia', 'x'), cartaV('Only English', EN3), cartaV('Minha', 'y')]);
+      assert(m45.version === 5 && m45.cards.map(function (c) { return c.name; }).join() === 'Only English,Minha', 'versão 4 → 5: a Nostalgia salva sai, o resto fica');
       assert(e4.especial === 'penalidade' && e4.multa === 1 && e4.effect === oe.effect, 'versão 3 → 4: Only English ganha a penalidade e o texto novo');
       assert(vN(3, [cartaV('Only English', 'Meu texto')]).cards[0].effect === 'Meu texto', 'versão 3 → 4: texto editado fica');
       var m24 = vN(2, [cartaV('Only English', EN3), cartaV('Técnico de Sofá', 'x')]);
-      assert(m24.version === 4 && m24.cards[0].especial === 'penalidade' && m24.cards[1].sorteio.plateia, 'versão 2 → 4 aplica as duas atualizações');
+      assert(m24.version === 5 && m24.cards[0].especial === 'penalidade' && m24.cards[1].sorteio.plateia, 'versão 2 → 4 aplica as duas atualizações');
       var kE = copaCom(cup.participantIds.slice(0, 6)), tE = kE.t, rE = B.resolve(tE.bracket), mE = B.nextMatch(tE.bracket, rE), oE = rE[mE.id];
       var eE = { id: 'kE', matchId: mE.id, cardId: oe.id, name: oe.name, emoji: oe.emoji, especial: 'penalidade', multa: 1, at: 0 };
       tE.chaos.push(eE);
@@ -314,7 +317,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       function v2(eff) { return Store.migrate({ version: 2, settings: {}, participants: [], games: [], cups: [], activeCupId: null,
         cards: [{ id: 'c-ts', name: 'Técnico de Sofá', effect: eff, rarity: 'comum', emoji: '📋', image: 'data:x', active: true, first: true, especial: '', pts: null, sorteio: null }] }); }
       var m2 = v2(TEC2), c2 = m2.cards[0];
-      assert(m2.version === 4 && c2.sorteio.plateia && c2.effect === tec.effect && c2.id === 'c-ts' && c2.image === 'data:x', 'versão 2 → atual: Técnico ganha o sorteio e o texto novo, mantém id e imagem');
+      assert(m2.version === 5 && c2.sorteio.plateia && c2.effect === tec.effect && c2.id === 'c-ts' && c2.image === 'data:x', 'versão 2 → atual: Técnico ganha o sorteio e o texto novo, mantém id e imagem');
       assert(m2.cards.length === 1, 'versão 2 → 3 não mexe no resto do baralho');
       var m3 = v2('Meu texto'); assert(m3.cards[0].effect === 'Meu texto' && m3.cards[0].sorteio.plateia, 'texto editado pelo usuário fica; o sorteio muda');
       var origSI = window.setInterval, origCI = window.clearInterval;
@@ -521,6 +524,7 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
     // Palco das finais: joga a chave até a próxima partida ser do tipo pedido e abre o palco dela.
     palcofinal: function () { palcoAte('final'); },
     palcogf: function () { palcoAte('gf'); },
+    notificacao: function () { cupBase(8); location.hash = '#/copa'; window.__depois = function () { UI.toast('🦓 ZEBRA! Lilith (7º) derrubou Arthas (1º)!', 60000); UI.toast('Minitorneio reaberto: os pontos dele saíram do ranking até terminar de novo.', 60000); }; },
     // ---- cartas do caos (versão 2 do baralho) ----
     // Revela uma carta escolhida pelo nome numa partida pronta, sem a animação de virar (para a captura sair estável).
     // Monta a entrada à mão e abre "ver a carta" da partida.

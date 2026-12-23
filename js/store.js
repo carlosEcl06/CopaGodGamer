@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   var DB = 'copa-god-gamer', STORE = 'kv', KEY = 'state', LS = 'copa-god-gamer-state';
-  var VERSION = 4;
+  var VERSION = 5;
 
   function uid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
@@ -43,7 +43,6 @@
     { name: 'Modo Turbo', effect: 'Se o jogo tiver opção de velocidade (turbo, 200cc, modo rápido...), a partida é na mais rápida.', rarity: 'comum', emoji: '⏩' },
     { name: 'Convocação', effect: 'Se o jogo permitir mais gente, cada jogador convoca alguém da plateia para jogar em dupla com ele. O resultado vale para os dois guerreiros da partida.', rarity: 'rara', emoji: '📯' },
     { name: 'Regra da Casa', effect: 'A plateia inventa, por maioria, uma restrição que vale para os dois (sem pular, sem itens, só um botão de ataque...).', rarity: 'rara', emoji: '📜' },
-    { name: 'Nostalgia', effect: 'A partida vai para o modo, fase ou personagem mais clássico do jogo: o original, o primeiro da lista, o das antigas.', rarity: 'comum', emoji: '📼' }
   ];
   // Cartas do baralho antigo (versão 1) que saíram na versão 2.
   var REMOVIDAS_V2 = ['Controle Trocado', 'Voto de Silêncio', 'Sangue Frio', 'Escudo Divino', 'Mão Fraca', 'Troca de Lados', 'Nada Acontece', 'Ressurreição'];
@@ -90,6 +89,7 @@
       if (s.version < 3) tecnicoV3(s);
       if (s.version < 4) englishV4(s);
     }
+    if ((s.version || 1) < 5) s.cards = s.cards.filter(function (c) { return c.name !== 'Nostalgia'; });   // versão 5: a Nostalgia saiu (o diário guarda o nome)
     s.cards.forEach(function (c) {   // cartas criadas antes dos campos novos
       if (c.first === undefined) c.first = true;
       if (c.especial === undefined) c.especial = '';
