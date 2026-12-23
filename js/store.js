@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   var DB = 'copa-god-gamer', STORE = 'kv', KEY = 'state', LS = 'copa-god-gamer-state';
-  var VERSION = 2;
+  var VERSION = 3;
 
   function uid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
@@ -14,6 +14,8 @@
    *  pts:      {win, lose} para especial 'pontos'
    *  sorteio:  {itens: [...], qtd: n, porJogador: bool} — o app sorteia na hora (botão, letra...) */
   var LETRAS = 'A B C D E F G H I J K L M N O P R S T V Z'.split(' ');
+  var TECNICO = 'Um técnico é sorteado na plateia para cada jogador: ele pode gritar instruções a partida inteira. O resto da plateia fica quieta.';
+  var TECNICO_V2 = 'Cada jogador escolhe alguém da plateia para ser seu técnico, que pode gritar instruções a partida inteira. O resto da plateia fica quieta.';
   var DEFAULT_CARDS = [
     { name: 'Pick do Inimigo', effect: 'Cada jogador escolhe o personagem (ou time, carro, deck...) do adversário.', rarity: 'rara', emoji: '😈' },
     { name: 'Narrador Oficial', effect: 'Quem perdeu a última partida narra esta ao vivo, com emoção de final de campeonato.', rarity: 'comum', emoji: '🎙️' },
@@ -30,7 +32,7 @@
     { name: 'O Pior Mapa', effect: 'Jogadores e plateia entram em consenso sobre o pior mapa (fase, pista, arena...) deste jogo. A partida é nele.', rarity: 'rara', emoji: '🗺️' },
     { name: 'Caos em Dobro', effect: 'Sozinha, esta carta não faz nada: puxe mais duas e aplique as duas. Se uma contrariar a outra, vale a primeira.', rarity: 'lendaria', emoji: '🃏', especial: 'dobro' },
     { name: 'Sopa de Letrinhas', effect: 'Uma letra é sorteada para cada jogador: só vale escolher personagem (ou time, carro...) cujo nome comece com ela. Se não houver nenhum, vale a letra seguinte.', rarity: 'rara', emoji: '🔤', sorteio: { itens: LETRAS, qtd: 2, porJogador: true } },
-    { name: 'Técnico de Sofá', effect: 'Cada jogador escolhe alguém da plateia para ser seu técnico, que pode gritar instruções a partida inteira. O resto da plateia fica quieta.', rarity: 'comum', emoji: '📋' },
+    { name: 'Técnico de Sofá', effect: TECNICO, rarity: 'comum', emoji: '📋', sorteio: { itens: [], qtd: 1, porJogador: true, plateia: true } },
     { name: 'Pick do Pé-Frio', effect: 'Quem está em último na copa (e não joga esta partida) escolhe os personagens dos dois jogadores.', rarity: 'rara', emoji: '🥶', first: false },
     { name: 'Only English', effect: 'Durante a partida, os dois jogadores só podem falar em inglês. Escapou português, a plateia vaia.', rarity: 'comum', emoji: '🇺🇸' },
     { name: 'Era das Máquinas', effect: 'Se o jogo permitir, entra um CPU no nível mais difícil. Vence quem terminar à frente do outro humano.', rarity: 'epica', emoji: '🤖' },
@@ -47,7 +49,7 @@
   function newCard(c) {
     return { id: uid('c'), name: c.name, effect: c.effect, rarity: c.rarity, emoji: c.emoji, image: null, active: true,
              first: c.first !== false, especial: c.especial || '', pts: c.pts ? { win: c.pts.win, lose: c.pts.lose } : null,
-             sorteio: c.sorteio ? { itens: c.sorteio.itens.slice(), qtd: c.sorteio.qtd, porJogador: !!c.sorteio.porJogador } : null };
+             sorteio: c.sorteio ? { itens: c.sorteio.itens.slice(), qtd: c.sorteio.qtd, porJogador: !!c.sorteio.porJogador, plateia: !!c.sorteio.plateia } : null };
   }
 
   function defaults() {
@@ -82,6 +84,7 @@
     Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; });
     Object.keys(d.settings).forEach(function (k) { if (s.settings[k] === undefined) s.settings[k] = d.settings[k]; });
     if ((s.version || 1) < 2) baralhoV2(s);
+    else if (s.version < 3) tecnicoV3(s);
     s.cards.forEach(function (c) {   // cartas criadas antes dos campos novos
       if (c.first === undefined) c.first = true;
       if (c.especial === undefined) c.especial = '';
@@ -112,6 +115,14 @@
       var ia = ordem.indexOf(a.name), ib = ordem.indexOf(b.name);
       return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
     });
+  }
+
+  /* Versão 3: o Técnico de Sofá sorteia os técnicos na plateia. O texto só muda se ainda for o padrão antigo. */
+  function tecnicoV3(s) {
+    var c = s.cards.find(function (x) { return x.name === 'Técnico de Sofá'; });
+    if (!c) return;
+    if (c.effect === TECNICO_V2) c.effect = TECNICO;
+    c.sorteio = { itens: [], qtd: 1, porJogador: true, plateia: true };
   }
 
   function load() {

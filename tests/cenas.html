@@ -169,7 +169,8 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
           return { id: x[1], name: x[0], effect: 'texto antigo', rarity: 'comum', emoji: '🔥', image: x[0] === 'Pick do Inimigo' ? 'data:img' : null, active: true };
         }) };
       var mg = Store.migrate(velho), mn = mg.cards.map(function (c) { return c.name; });
-      assert(mg.version === 2, 'migração marca versão 2');
+      assert(mg.version === 3, 'migração marca a versão atual (3)');
+      assert(mg.cards.filter(function (c) { return c.name === 'Técnico de Sofá'; })[0].sorteio.plateia, 'de 1 direto para 3: Técnico já sorteia da plateia');
       assert(mn.indexOf('Controle Trocado') < 0 && mn.indexOf('Nada Acontece') < 0, 'migração apaga as cartas que saíram');
       assert(mn.indexOf('Minha Carta') === mn.length - 1, 'carta criada pelo usuário continua, no fim do baralho');
       var pi = mg.cards.filter(function (c) { return c.name === 'Pick do Inimigo'; })[0];
@@ -250,6 +251,51 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
       var sumEsperado = Object.keys(fin).reduce(function (a, k) { return a + fin[k]; }, 0);
       assert(Math.abs(sumCards - sumEsperado) < 0.01 && sumEsperado !== 0, 'ranking soma os pontos das cartas do minitorneio encerrado (' + sumEsperado + ')');
       assert(App.standings(cup).some(function (r) { return r.cards; }), 'ranking mostra a coluna de cartas');
+
+      // Técnico de Sofá: técnicos sorteados na plateia
+      var tec = cartaPorNome('Técnico de Sofá');
+      assert(tec.sorteio && tec.sorteio.plateia && tec.sorteio.porJogador && /sorteado na plateia/.test(tec.effect), 'Técnico de Sofá sorteia na plateia, um para cada jogador');
+      assert(App.cardTags(tec).some(function (x) { return /sorteia da plateia/.test(x); }), 'etiqueta "sorteia da plateia"');
+      var TEC2 = 'Cada jogador escolhe alguém da plateia para ser seu técnico, que pode gritar instruções a partida inteira. O resto da plateia fica quieta.';
+      function v2(eff) { return Store.migrate({ version: 2, settings: {}, participants: [], games: [], cups: [], activeCupId: null,
+        cards: [{ id: 'c-ts', name: 'Técnico de Sofá', effect: eff, rarity: 'comum', emoji: '📋', image: 'data:x', active: true, first: true, especial: '', pts: null, sorteio: null }] }); }
+      var m2 = v2(TEC2), c2 = m2.cards[0];
+      assert(m2.version === 3 && c2.sorteio.plateia && c2.effect === tec.effect && c2.id === 'c-ts' && c2.image === 'data:x', 'versão 2 → 3: Técnico ganha o sorteio e o texto novo, mantém id e imagem');
+      assert(m2.cards.length === 1, 'versão 2 → 3 não mexe no resto do baralho');
+      var m3 = v2('Meu texto'); assert(m3.cards[0].effect === 'Meu texto' && m3.cards[0].sorteio.plateia, 'texto editado pelo usuário fica; o sorteio muda');
+      var origSI = window.setInterval, origCI = window.clearInterval;
+      function sortearAgora() {   // roda a animação do sorteio na hora
+        window.setInterval = function (fn) { var parar = false; window.clearInterval = function () { parar = true; }; while (!parar) fn(); return 0; };
+        try { [].filter.call(document.querySelectorAll('.modal button'), function (b) { return /Sortear/.test(b.textContent); })[0].click(); }
+        finally { window.setInterval = origSI; window.clearInterval = origCI; }
+      }
+      function tecnicoEm(cupX, tX) {
+        var rx = B.resolve(tX.bracket), mx = B.nextMatch(tX.bracket, rx), ox = rx[mx.id];
+        tX.chaos = tX.chaos.filter(function (x) { return x.matchId !== mx.id; });
+        var ex = { id: Store.uid('k'), matchId: mx.id, cardId: tec.id, name: tec.name, emoji: tec.emoji, especial: '', at: 0 };
+        tX.chaos.push(ex);
+        App.showChaos({ cup: cupX, tour: tX, match: mx }); return { e: ex, o: ox };
+      }
+      function copaCom(ids) {   // copa à parte (fora do Store) com estes guerreiros e um minitorneio simples começando
+        var tx = { id: Store.uid('t'), gameId: 'g0', status: 'running', format: 'single', slots: B.slotsDirect(ids.slice()), chaos: [], result: null };
+        tx.bracket = B.build(tx.slots, { format: 'single', thirdPlace: false });
+        return { cup: Object.assign({}, cup, { participantIds: ids.slice(), tournaments: [tx] }), t: tx };
+      }
+      var ids8 = cup.participantIds.slice(0, 8), k8 = copaCom(ids8), cupT = k8.cup, tT = k8.t;
+      for (var rep = 0; rep < 30; rep++) {
+        var a = tecnicoEm(cupT, tT); sortearAgora(); fecharJanelas();
+        var sx = a.e.sorteio;
+        if (!(sx && sx.length === 2 && sx[0].quem === a.o.p1 && sx[1].quem === a.o.p2 && sx[0].pid !== sx[1].pid &&
+              [a.o.p1, a.o.p2].indexOf(sx[0].pid) < 0 && [a.o.p1, a.o.p2].indexOf(sx[1].pid) < 0 &&
+              cupT.participantIds.indexOf(sx[0].pid) >= 0 && sx[0].item === App.pname(sx[0].pid))) throw new Error('falhou: sorteio de técnicos ' + JSON.stringify(sx));
+      }
+      log.push('ok: 30 sorteios: dois técnicos diferentes, da plateia da copa, nenhum é jogador da partida');
+      assert(/: /.test(App.chaosText(a.e)) && App.chaosText(a.e).indexOf(App.pname(sx[0].pid)) >= 0, 'diário mostra jogador e técnico');
+      var k3 = copaCom(ids8.slice(0, 3)), a3 = tecnicoEm(k3.cup, k3.t); sortearAgora(); fecharJanelas();
+      assert(a3.e.sorteio.length === 1 && [a3.o.p1, a3.o.p2].indexOf(a3.e.sorteio[0].pid) < 0, 'plateia de 1: só o primeiro jogador ganha técnico');
+      var k2 = copaCom(ids8.slice(0, 2)); tecnicoEm(k2.cup, k2.t);
+      assert(/ninguém na plateia/.test(document.querySelector('.modal').textContent) && !document.querySelector('.modal .sorteio button'), 'sem plateia: avisa e não sorteia');
+      fecharJanelas();
       document.getElementById('erros').insertAdjacentHTML('beforebegin', '<div id="e2e" style="position:fixed;top:80px;left:20px;right:20px;z-index:99998;background:#063;color:#fff;font:14px monospace;white-space:pre-wrap;padding:10px">CARTAS OK\n' + log.join('\n') + '</div>');
       relatar('CARTAS OK (' + log.length + ' verificações)');
     } catch (err) {
@@ -403,6 +449,11 @@ try { localStorage.removeItem('copa-god-gamer-state'); } catch (e) {}
         document.body.appendChild(Object.assign(document.createElement('pre'), { textContent: (ok ? 'CHANCE OK\n' : 'CHANCE FALHOU\n') + log.join('\n'),
           style: 'position:fixed;inset:80px 20px auto;z-index:2000;background:' + (ok ? '#063' : '#900') + ';color:#fff;padding:10px;font:14px monospace' }));
       }, 0); }; },
+    tecnico: function () { cartaNaPartida('Técnico de Sofá', function () {}); var d = window.__depois; window.__depois = function () { d();
+      var origSI = window.setInterval, origCI = window.clearInterval;
+      window.setInterval = function (fn) { var parar = false; window.clearInterval = function () { parar = true; }; while (!parar) fn(); return 0; };
+      [].filter.call(document.querySelectorAll('.modal button'), function (b) { return /Sortear/.test(b.textContent); })[0].click();
+      window.setInterval = origSI; window.clearInterval = origCI; }; },
     // ---- cartas do caos (versão 2 do baralho) ----
     // Revela uma carta escolhida pelo nome numa partida pronta, sem a animação de virar (para a captura sair estável).
     // Monta a entrada à mão e abre "ver a carta" da partida.

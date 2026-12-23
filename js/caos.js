@@ -23,6 +23,7 @@
   };
   var MARCAS = { ira: '⚡ rouba do líder', profecia: '🔮 palpites valem pontos', arena: '🎡 gira a roleta', dobro: '🎴🎴 puxa mais duas' };
 
+  function temSorteio(c) { var sd = c && c.sorteio; return !!(sd && (sd.plateia || (sd.itens && sd.itens.length))); }
   function sinal(n) { n = Number(n) || 0; return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n); }
   App.sinal = sinal;
 
@@ -31,7 +32,7 @@
     var t = [];
     if (c.especial === 'pontos' && c.pts) t.push('± vencedor ' + sinal(c.pts.win) + ' · perdedor ' + sinal(c.pts.lose));
     else if (MARCAS[c.especial]) t.push(MARCAS[c.especial]);
-    if (c.sorteio && c.sorteio.itens && c.sorteio.itens.length) t.push('🎲 sorteia na hora');
+    if (temSorteio(c)) t.push(c.sorteio.plateia ? '🎲 sorteia da plateia' : '🎲 sorteia na hora');
     if (c.first === false) t.push('⏳ a partir do 2º minitorneio');
     return t;
   };
@@ -52,7 +53,7 @@
   App.chaosText = function (x) {
     var c = App.cardOf(x), s = (c.emoji || '🎴') + ' ' + c.name, g = x.gameId && App.g(x.gameId);
     if (g) s += ' → ' + g.name;
-    if (x.sorteio && x.sorteio.length) s += ': ' + x.sorteio.map(function (r) { return r.quem ? App.pname(r.quem) + ' ' + r.item : r.item; }).join(', ');
+    if (x.sorteio && x.sorteio.length) s += ': ' + x.sorteio.map(function (r) { return r.quem ? App.pname(r.quem) + (r.pid ? ': ' : ' ') + r.item : r.item; }).join(', ');
     if (x.palpites) { var n = Object.keys(x.palpites).length; if (n) s += ' (' + n + (n > 1 ? ' palpites)' : ' palpite)'); }
     return s;
   };
@@ -166,7 +167,7 @@
     }
     if (e.especial === 'profecia') box.appendChild(profecia(ctx, e, o, decidida));
     if (e.especial === 'arena') box.appendChild(arena(ctx, e));
-    if (c.sorteio && c.sorteio.itens && c.sorteio.itens.length) box.appendChild(sorteioEl(c, e, o));
+    if (temSorteio(c)) box.appendChild(sorteioEl(ctx, c, e, o));
     if (e.especial === 'dobro') box.appendChild(dobro(ctx, c, e));
     return box;
   }
@@ -224,24 +225,37 @@
     return wrap;
   }
 
-  function sorteioEl(c, e, o) {
-    var sd = c.sorteio, wrap = h('div.sorteio');
-    var porJ = !!sd.porJogador, qtd = porJ ? 2 : Math.max(1, Math.min(sd.itens.length, Number(sd.qtd) || 1));
+  /* Sorteio na hora: de uma lista fixa (botões, letras...) ou, com sorteio.plateia, entre quem não joga esta partida
+   * (na copa, os outros guerreiros dela; fora da copa, os guerreiros cadastrados). Da plateia ninguém sai duas vezes. */
+  function sorteioEl(ctx, c, e, o) {
+    var sd = c.sorteio, wrap = h('div.sorteio'), porJ = !!sd.porJogador;
+    var itens = sd.itens || [], pids = null;
+    if (sd.plateia) {
+      var base = ctx && ctx.cup ? ctx.cup.participantIds : Store.state.participants.filter(function (p) { return !p.retired; }).map(function (p) { return p.id; });
+      pids = base.filter(function (id) { return !o || (id !== o.p1 && id !== o.p2); });
+      itens = pids.map(App.pname);
+    }
+    var max = sd.plateia ? itens.length : Infinity;
+    var qtd = Math.min(max, porJ ? 2 : Math.max(1, Math.min(itens.length, Number(sd.qtd) || 1)));
     var quem = porJ ? (o ? [o.p1, o.p2] : [null, null]) : [];
     function texto(rs) {
       return rs.map(function (r, i) { return porJ ? (r.quem ? App.pname(r.quem) : 'Jogador ' + (i + 1)) + ': ' + r.item : r.item; }).join('  ·  ');
     }
     function escolher() {
-      var pool = sd.itens.slice(), out = [];
+      var pool = itens.map(function (x, k) { return k; }), out = [];
       for (var i = 0; i < qtd; i++) {
-        if (!pool.length) pool = sd.itens.slice();   // lista menor que o pedido: aí pode repetir
-        out.push({ item: pool.splice(Math.floor(Math.random() * pool.length), 1)[0], quem: porJ ? quem[i] : null });
+        if (!pool.length) pool = itens.map(function (x, k) { return k; });   // lista menor que o pedido: aí pode repetir (nunca na plateia: qtd já foi limitada)
+        var k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], r = { item: itens[k], quem: porJ ? quem[i] : null };
+        if (pids) r.pid = pids[k];
+        out.push(r);
       }
       return out;
     }
     function desenhar() {
       UI.clear(wrap);
       if (e.sorteio) { wrap.appendChild(h('div.sorteado.flame-text', texto(e.sorteio))); return; }
+      if (!qtd) { wrap.appendChild(h('p.small.muted', 'Não há ninguém na plateia para sortear.')); return; }
+      if (porJ && qtd < 2) wrap.appendChild(h('p.small.muted', 'Só há uma pessoa na plateia: ela fica com o primeiro jogador.'));
       wrap.appendChild(h('button.gold', { type: 'button', on: { click: function () {
         var vis = h('div.sorteado.rolando', '…'), n = 0;
         UI.clear(wrap).appendChild(vis);
