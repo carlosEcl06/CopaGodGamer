@@ -460,9 +460,18 @@
       var deps = B.downstream(br, m.id).filter(function (id) { return br.matches.find(function (x) { return x.id === id; }).res; });
       function go() {
         var wasFinished = t.status === 'finished';
+        var o = res[m.id], loser = pid === o.p1 ? o.p2 : o.p1;
         B.setResult(br, m.id, pid, sc);
         Sfx.boom(); Fx.burst(innerWidth / 2, innerHeight / 2, { count: 70, power: 8 });
         afterChange(cup, t, wasFinished);
+        if (App.finishedCount(cup) && !wasFinished) {   // zebra: quem está bem atrás no ranking derruba alguém do topo
+          var st = App.standings(cup), pw = st.find(function (r) { return r.id === pid; }), pl = st.find(function (r) { return r.id === loser; });
+          if (pw && pl && pw.pos - pl.pos >= 3) setTimeout(function () { UI.toast('🦓 ZEBRA! ' + App.pname(pid) + ' (' + pw.pos + 'º) derrubou ' + App.pname(loser) + ' (' + pl.pos + 'º)!', 4000); Sfx.chord(110, 0.6); }, 400);
+        }
+        if (m.b === 'L' && br.format === 'double') {
+          var lost = br.matches.filter(function (x) { var r = B.resolve(br)[x.id]; return r.state === 'done' && r.loser === loser; }).length;
+          if (lost >= 2) setTimeout(function () { UI.toast('💀 ' + App.pname(loser) + ' está fora do torneio.', 3000); }, 700);
+        }
       }
       if (deps.length) UI.confirm('Mudar este resultado?', deps.length + ' resultado(s) seguinte(s) dependem dele e serão apagados.', 'Mudar mesmo assim', true).then(function (ok) { if (ok) go(); });
       else go();
@@ -545,12 +554,15 @@
   App.celebrate = function (cup, t) {
     var champ = B.champion(t.bracket), g = App.g(t.gameId), r = t.result[champ];
     var last = cup.status === 'finished';
+    var gf = t.bracket.format === 'double' ? B.resolve(t.bracket)['GF1-0'] : null;
+    var comeback = gf && gf.p2 === champ;   // veio da repescagem e venceu a grande final
     var mm = UI.modal(h('div.champion',
       h('div.crown', '👑'),
       h('div.muted', 'CAMPEÃO DE ' + (g ? g.name.toUpperCase() : 'MINITORNEIO')),
       h('div', { style: { margin: '14px 0' } }, UI.avatar(App.p(champ), 'xl')),
       h('div.cname.flame-text.flame-anim', App.pname(champ)),
-      h('div.ctitle.flame-text', 'HELL YEAH!'),
+      h('div.ctitle.flame-text', comeback ? 'COMEBACK DA REPESCAGEM!' : 'HELL YEAH!'),
+      comeback ? h('p', 'Perdeu uma vez, voltou pela repescagem e derrubou o invicto da chave superior. Lenda.') : null,
       r ? h('p', '+' + UI.fmt(r.total) + ' pontos (' + UI.fmt(r.placePts) + ' pela colocação, ' + UI.fmt(r.winPts) + ' por ' + r.wins + ' vitórias)') : null,
       h('div.row', { style: { justifyContent: 'center', marginTop: '16px' } },
         h('button.fire.big', { on: { click: function () { mm.close(); App.go('#/ranking/revelar/' + t.id); } } }, last ? '🏆 Ranking final' : '🏆 Revelar o ranking'))), { bare: true });
@@ -585,7 +597,7 @@
       var p = App.p(r.id), gained = t && r.byT[t.id] ? r.byT[t.id].total : null;
       var mv = prev ? (prevPos[r.id] || cur.length) - r.pos : 0;
       var bar = h('div.bar', { style: { width: '0%' } });
-      var row = h('div.rank-row.p' + r.pos,
+      var row = h('div.rank-row.p' + r.pos, { style: { cursor: 'pointer' }, title: 'Ver perfil', on: { click: function () { App.profile(r.id); } } },
         h('div.pos', r.pos + 'º'), UI.avatar(p),
         h('div.who', h('div.name', App.pname(r.id), r.titles ? ' ' + '👑'.repeat(Math.min(r.titles, 5)) : ''),
           h('div.bd', cup.tournaments.filter(function (x) { return x.status === 'finished'; }).map(function (x) {

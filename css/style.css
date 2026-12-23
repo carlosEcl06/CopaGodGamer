@@ -40,8 +40,8 @@ header.top {
 .logo .g { display: inline-block; }
 nav.main { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
 nav.main a {
-  color: var(--ash); text-decoration: none; font-family: var(--font-head); font-weight: 700; font-size: 15px;
-  text-transform: uppercase; letter-spacing: .08em; padding: 8px 12px; border-radius: 6px; transition: .2s;
+  color: var(--ash); text-decoration: none; font-family: var(--font-head); font-weight: 700; font-size: 14px;
+  text-transform: uppercase; letter-spacing: .05em; padding: 8px 9px; border-radius: 6px; transition: .2s;
   border: 1px solid transparent;
 }
 nav.main a:hover { color: var(--gold); border-color: rgba(244, 194, 91, .3); background: rgba(255, 90, 31, .08); }

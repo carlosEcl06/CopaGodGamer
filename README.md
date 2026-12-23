@@ -1,0 +1,96 @@
+# 🔥 Copa God Gamer
+
+App da Copa God Gamer: sorteio dos jogos, chaveamento dos minitorneios, cartas do caos, pontuação automática e
+ranking, tudo num lugar só. Ele substitui a roleta online, o site de chaves, a planilha e o app antigo das cartas.
+
+Funciona offline, no navegador, sem instalar nada. Os dados ficam salvos no próprio navegador.
+
+## Como abrir
+
+- **Pelo menu de aplicativos:** procure **Copa God Gamer**. O atalho chama o `abrir.sh`.
+- **Pelo terminal:** `./abrir.sh`. Ele sobe um servidor local em `http://127.0.0.1:8642`, que aceita conexões só
+  deste PC e fecha sozinho depois de 12 horas, e abre o navegador nesse endereço.
+- Também dá para abrir o `index.html` direto. Mas aí os dados ficam presos ao caminho da pasta: se a pasta mudar de
+  lugar, o navegador "esquece" o que estava salvo. Pelo `abrir.sh` o endereço é sempre o mesmo.
+
+**Mudou a pasta de lugar** (por exemplo para `~/personal/dev`)? Rode `./instalar-atalho.sh` de novo para o atalho do
+menu apontar para o lugar novo. Os dados continuam lá, porque o endereço é o mesmo.
+
+**Backup:** em *Ajustes → Exportar* sai um arquivo `.json` com tudo, fotos incluídas. *Importar* traz de volta, neste
+ou em outro PC.
+
+## O que tem
+
+- **Guerreiros:** nome, apelido, cor e foto. A foto é reduzida automaticamente.
+- **Jogos:** capa, regras da casa (aparecem no topo do minitorneio) e formato preferido.
+- **Cartas do caos:** nome, efeito, imagem ou emoji, raridade (comum, rara, épica, lendária, com pesos ajustáveis) e
+  pontos sugeridos. Já vêm 16 cartas de exemplo para editar ou apagar.
+- **Copa:**
+  - quantos minitorneios, quais guerreiros e quais jogos entram na roleta (com ou sem repetição);
+  - tabela de pontos por colocação, com predefinições ou totalmente editável;
+  - bônus por vitória e regra de empate;
+  - modo das cartas do caos: manual, toda partida, ou com chance em %.
+- **Roda do Destino:** roleta animada com as capas, que sorteia o jogo do próximo minitorneio. Dá para girar de novo
+  ou escolher na mão.
+- **Chaveamento:**
+  - dupla eliminação com repescagem e grande final com reset opcional;
+  - ou eliminação simples com disputa de 3º lugar;
+  - os confrontos podem ser trocados clicando em dois guerreiros, aleatorizados com animação, ou montados como cabeças
+    de chave pelo ranking da copa (1º e 2º só se cruzam na final);
+  - número de guerreiros qualquer: os BYEs entram sozinhos.
+- **Partidas:**
+  - clique em quem venceu, com placar opcional;
+  - ↺ desfaz um resultado (e o que dependia dele);
+  - ordem de jogo sugerida, com destaque para a próxima partida.
+- **Palco VS:** tela cheia de "fulano VS ciclano" para a TV, com sorteio automático de carta, se configurado.
+- **Pontuação automática:** colocação mais bônus por vitória, inclusive na repescagem e na final de reset. É a chance
+  de ouro do underdog que volta pela lower e faz o comeback. Avanço por BYE não conta vitória.
+- **Ranking:**
+  - aparece com revelação dramática (do último ao líder) ao fim de cada minitorneio e pode ser aberto a qualquer hora;
+  - mostra pontos por jogo, quantos subiu ou desceu e ajustes manuais com motivo (para cartas, punições e apostas).
+- **Celebrações:**
+  - campeão do minitorneio, com destaque especial para quem veio da repescagem: *COMEBACK DA REPESCAGEM!*;
+  - alerta de **zebra** quando alguém lá de baixo derruba alguém do topo;
+  - **coroação do God Gamer da temporada** com pódio.
+- **Hall da Fama:** todas as copas e o placar eterno de títulos.
+- **Estatísticas:**
+  - confronto direto entre todos e as maiores rivalidades;
+  - recordes ("Rei da repescagem", "Rei das finais"...);
+  - perfil de cada guerreiro com carrasco, freguês e jogo forte.
+- **Clima:** brasas no fundo, explosões de fogo, sons sintetizados na hora (acordes distorcidos, explosões, roleta)
+  e tela cheia (⛶). Em *Ajustes* dá para reduzir as animações e regular o volume.
+
+## Regras do chaveamento
+
+- **Dupla eliminação:** perdeu uma vez, cai na repescagem; perdeu duas, está fora. O campeão da repescagem enfrenta o
+  da chave superior na grande final. Com o reset ligado, se quem veio da repescagem vencer, joga-se uma segunda final,
+  porque aí os dois têm uma derrota.
+  - **Colocações:** 1º e 2º saem da final; o 3º é quem perde a final da repescagem; depois vêm os eliminados em cada
+    rodada da repescagem (eliminados na mesma rodada empatam).
+- **Eliminação simples:** a disputa de 3º, se ligada, define 3º e 4º. Sem ela, os semifinalistas empatam em 3º.
+- **Empates de colocação:** por padrão, todos levam os pontos do melhor lugar do grupo. Dá para trocar por média ou
+  pelo pior lugar.
+- **Desempate no ranking:** pontos, depois minitorneios vencidos, depois vitórias em partidas, depois a melhor
+  colocação média.
+
+## Para quem mexe no código
+
+HTML, CSS e JavaScript puros, sem dependências nem etapa de build.
+
+- `js/bracket.js`: motor do chaveamento, sem DOM.
+- `js/store.js`: dados (IndexedDB, exportar/importar).
+- `js/sfx.js`, `js/fx.js`: som e efeitos.
+- `js/ui.js`: utilitários de interface.
+- `js/app.js`: rotas, salão, ajustes e ranking.
+- `js/views-*.js`: as telas.
+
+Testes:
+
+- `cjs tests/bracket_test.js` (ou `tests/index.html` no navegador): simula ~400 torneios aleatórios nos dois
+  formatos, de 2 a 33 guerreiros, e confere as regras (31.951 verificações).
+- `tests/cenas.html?cena=<nome>`: abre o app numa situação pronta (`chave`, `ranking`, `coroacao`, `roleta`...).
+  - `cena=e2e` faz um teste de ponta a ponta pela interface: cria a copa no formulário, clica os vencedores de dois
+    minitorneios até o fim e desfaz resultados.
+  - `sh tests/shot.sh <cenas>` captura as cenas com o Firefox headless em `tests/_capturas/`.
+
+Fontes (licença SIL OFL, textos em `assets/fonts/`): Pirata One, Cinzel, Metal Mania e Barlow Condensed.

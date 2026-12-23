@@ -64,7 +64,7 @@
   /* ---------------- shell ---------------- */
   var NAV = [
     ['#/', 'Salão'], ['#/copa', 'Copa'], ['#/ranking', 'Ranking'], ['#/guerreiros', 'Guerreiros'],
-    ['#/jogos', 'Jogos'], ['#/cartas', 'Cartas do Caos'], ['#/historico', 'Hall da Fama'], ['#/config', 'Ajustes']
+    ['#/jogos', 'Jogos'], ['#/cartas', 'Cartas do Caos'], ['#/historico', 'Hall da Fama'], ['#/estatisticas', 'Estatísticas'], ['#/config', 'Ajustes']
   ];
   function shell() {
     var app = document.getElementById('app');
