@@ -9,7 +9,8 @@ Funciona offline, no navegador, sem instalar nada. Os dados ficam salvos no pró
 
 - **Pelo menu de aplicativos:** procure **Copa God Gamer**. O atalho chama o `abrir.sh`.
 - **Pelo terminal:** `./abrir.sh`. Ele sobe um servidor local em `http://127.0.0.1:8642`, que aceita conexões só
-  deste PC e fecha sozinho depois de 12 horas, e abre o navegador nesse endereço.
+  deste PC e fecha sozinho depois de 12 horas, e abre o navegador nesse endereço. O servidor (`servidor.py`) manda o
+  navegador conferir se cada arquivo mudou, para uma atualização do app nunca misturar arquivos novos com cópias velhas.
 - Também dá para abrir o `index.html` direto. Mas aí os dados ficam presos ao caminho da pasta: se a pasta mudar de
   lugar, o navegador "esquece" o que estava salvo. Pelo `abrir.sh` o endereço é sempre o mesmo.
 

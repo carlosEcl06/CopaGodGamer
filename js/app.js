@@ -116,11 +116,25 @@
     document.body.classList.toggle('telao', hash.indexOf('#/telao') === 0);
     for (var i = 0; i < routes.length; i++) {
       var m = hash.match(routes[i][0]);
-      if (m) { routes[i][1](view, m); scrollTo(0, 0); return; }
+      if (m) {
+        try { routes[i][1](view, m); }
+        catch (e) { falhou(view, e); }
+        scrollTo(0, 0); return;
+      }
     }
     view.appendChild(h('div.empty', 'Página não encontrada.'));
   }
   App.render = render;
+
+  /* Se uma tela quebrar, mostra o erro no lugar de uma página vazia (e o repassa, para o console e os testes). */
+  function falhou(view, e) {
+    view.appendChild(h('div.panel', { style: { marginTop: '18px', borderColor: 'var(--blood, #a11)' } },
+      h('h3', '💀 Algo deu errado ao desenhar esta tela'),
+      h('p', 'Se o app acabou de ser atualizado, o navegador pode estar usando arquivos velhos guardados: recarregue com Ctrl+Shift+R. Os dados da copa não foram afetados.'),
+      h('pre.small.muted', { style: { whiteSpace: 'pre-wrap' } }, String(e && e.message || e)),
+      h('button.fire', { on: { click: function () { location.reload(); } } }, '↻ Recarregar')));
+    setTimeout(function () { throw e; }, 0);
+  }
 
   /* ---------------- salão ---------------- */
   App.route(/^#\/?$/, function (v) {

@@ -6,10 +6,14 @@
 DIR=$(dirname "$(readlink -f "$0")")
 PORTA=${COPA_PORTA:-8642}
 URL="http://127.0.0.1:$PORTA/"
-if ! curl -fs "$URL" 2>/dev/null | grep -q "Copa God Gamer"; then
-  # Um servidor da Copa que sobrou de antes de mover a pasta ocupa a porta e responde 404: encerra só ele.
+# Reaproveita o servidor que já está no ar só se for desta pasta e da versão que não deixa cache velho (no-cache).
+CAB=$(curl -fsi "$URL" 2>/dev/null)
+if ! { echo "$CAB" | grep -q "Copa God Gamer" && echo "$CAB" | grep -qi "^cache-control: no-cache"; }; then
+  # Encerra só um servidor da Copa que tenha sobrado: de antes de mover a pasta (responde 404) ou da versão antiga,
+  # que deixava o navegador guardar cópias velhas dos arquivos.
   pkill -f "http.server $PORTA --bind 127.0.0.1 --directory" 2>/dev/null && sleep 0.5
-  setsid timeout 12h python3 -m http.server "$PORTA" --bind 127.0.0.1 --directory "$DIR" >/dev/null 2>&1 &
+  pkill -f "servidor.py $PORTA " 2>/dev/null && sleep 0.5
+  setsid timeout 12h python3 "$DIR/servidor.py" "$PORTA" "$DIR" >/dev/null 2>&1 &
   for i in 1 2 3 4 5 6 7 8 9 10; do curl -fs "$URL" >/dev/null 2>&1 && break; sleep 0.3; done
 fi
 exec xdg-open "$URL"
