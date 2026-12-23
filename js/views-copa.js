@@ -12,7 +12,7 @@
     var year = new Date().getFullYear(), half = new Date().getMonth() < 6 ? 1 : 2;
     var d = cup ? JSON.parse(JSON.stringify(cup)) : {
       id: Store.uid('cup'), name: 'Copa God Gamer ' + year + '.' + half, createdAt: Date.now(), status: 'running',
-      participantIds: s.participants.map(function (p) { return p.id; }), gamePoolIds: s.games.map(function (g) { return g.id; }),
+      participantIds: s.participants.filter(function (p) { return !p.retired; }).map(function (p) { return p.id; }), gamePoolIds: s.games.map(function (g) { return g.id; }),
       numTournaments: Math.min(3, Math.max(1, s.games.length)), allowRepeatGames: false,
       defaults: { format: 'double', reset: true, thirdPlace: true },
       scoring: { preset: 'linear', placement: [], winBonus: 1, tieMode: 'best' },
@@ -30,6 +30,7 @@
       UI.clear(pbox);
       s.participants.forEach(function (p) {
         var on = d.participantIds.indexOf(p.id) >= 0;
+        if (p.retired && !on) return;
         pbox.appendChild(h('span.chip' + (on ? '.on' : ''), { on: { click: function () {
           if (started) { UI.toast('A copa já começou: os guerreiros não mudam mais.'); return; }
           if (on) d.participantIds = d.participantIds.filter(function (x) { return x !== p.id; }); else d.participantIds.push(p.id);

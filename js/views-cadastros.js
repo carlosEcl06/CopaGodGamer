@@ -10,13 +10,20 @@
       h('div', h('h1.flame-text', 'Guerreiros'), h('p.sub', 'Quem entra na arena. Nome, apelido, cor e foto.')),
       h('button.fire', { on: { click: function () { editParticipant(null); } } }, '+ Novo guerreiro')));
     if (!s.participants.length) { v.appendChild(h('div.empty', 'Nenhum guerreiro ainda. Clique em "+ Novo guerreiro".')); return; }
-    v.appendChild(h('div.grid.g3', s.participants.map(function (p) {
+    var active = s.participants.filter(function (p) { return !p.retired; }), retired = s.participants.filter(function (p) { return p.retired; });
+    function tile(p) {
       var titles = s.cups.filter(function (c) { return c.championId === p.id; }).length;
-      return h('div.panel.tile', { on: { click: function () { editParticipant(p); } } },
+      return h('div.panel.tile', { style: p.retired ? { opacity: .55 } : null, on: { click: function () { editParticipant(p); } } },
         h('div.entity', UI.avatar(p, 'lg'),
           h('div', h('div.name', p.name), p.nick ? h('div.muted', '"' + p.nick + '"') : null,
             titles ? h('div.badge.gold', { style: { marginTop: '6px' } }, '👑 ' + titles + (titles > 1 ? ' títulos' : ' título')) : null)));
-    })));
+    }
+    v.appendChild(h('div.grid.g3', active.map(tile)));
+    if (retired.length) {
+      v.appendChild(h('h3', { style: { marginTop: '28px' } }, '🪦 Aposentados'));
+      v.appendChild(h('p.small.muted', 'Continuam no histórico e nas estatísticas, mas não aparecem nas copas novas. Clique para trazer de volta.'));
+      v.appendChild(h('div.grid', { style: { gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' } }, retired.map(tile)));
+    }
   });
 
   function editParticipant(p) {
@@ -39,11 +46,19 @@
       h('div.row.between', { style: { marginTop: '18px' } },
         !isNew ? h('button.danger', { type: 'button', on: { click: function () {
           var used = s.cups.some(function (c) { return c.participantIds.indexOf(p.id) >= 0; });
-          UI.confirm('Remover ' + p.name + '?', used ? 'Ele aparece em copas registradas: elas mostrarão "???" no lugar dele.' : '', 'Remover', true).then(function (ok) {
+          if (used) {   // já jogou: aposenta em vez de apagar, para o histórico continuar com o nome e a foto
+            UI.confirm(p.retired ? 'Trazer ' + p.name + ' de volta?' : 'Aposentar ' + p.name + '?',
+              p.retired ? 'Volta a aparecer nas copas novas.' : 'Já jogou copas, então fica no histórico e nas estatísticas, mas some das copas novas. Dá para desfazer depois.',
+              p.retired ? 'Trazer de volta' : 'Aposentar').then(function (ok) {
+              if (!ok) return; p.retired = !p.retired; App.save(); m.close(); App.render();
+            });
+            return;
+          }
+          UI.confirm('Remover ' + p.name + '?', '', 'Remover', true).then(function (ok) {
             if (!ok) return;
             s.participants.splice(s.participants.indexOf(p), 1); App.save(); m.close(); App.render();
           });
-        } } }, 'Remover') : h('span'),
+        } } }, s.cups.some(function (c) { return c.participantIds.indexOf(p.id) >= 0; }) ? (p.retired ? 'Tirar da aposentadoria' : 'Aposentar') : 'Remover') : h('span'),
         h('div.row', h('button.ghost', { type: 'button', on: { click: function () { m.close(); } } }, 'Cancelar'), h('button.fire', { type: 'submit' }, 'Salvar'))));
     m = UI.modal(body);
     setTimeout(function () { name.focus(); }, 30);

@@ -126,7 +126,7 @@
     v.appendChild(h('p.sub', 'Para sortear qualquer coisa: quem escolhe primeiro, a fase, o personagem, a ordem de jogo... Espaço ou Enter giram.'));
     var area = h('div');
     function items() {
-      if (cfg.source === 'guerreiros') return s.participants.map(function (p) { return { id: p.id, name: p.name, cover: p.photo }; });
+      if (cfg.source === 'guerreiros') return s.participants.filter(function (p) { return !p.retired; }).map(function (p) { return { id: p.id, name: p.name, cover: p.photo }; });
       if (cfg.source === 'jogos') return s.games.map(function (g) { return { id: g.id, name: g.name, cover: g.cover }; });
       return cfg.text.split('\n').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x, i) { return { id: 'o' + i, name: x }; });
     }
